@@ -1,0 +1,7 @@
+{
+  "name": "punto",
+  "private": true,
+  "description": "Punto: tareas de la prepa, dinero y cumpleaños en el celular",
+  "scripts": { "build": "node build.mjs" },
+  "devDependencies": { "esbuild": "^0.24.0" }
+}
