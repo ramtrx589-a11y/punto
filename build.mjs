@@ -11,6 +11,6 @@ const js = (await transform(leer('src/app.js'), { loader: 'js', minify: true, ta
 const html = leer('src/index.html').replace('/*CSS*/', () => css).replace('/*JS*/', () => js.replace(/<\/script/gi, '<\\/script'))
   .replace(/\n\s*/g, '\n');
 writeFileSync(new URL('index.html', import.meta.url), html);
-const huella = createHash('sha256').update(html).update(leer('manifest.webmanifest')).digest('hex').slice(0, 10);
+const huella = createHash('sha256').update(html).update(leer('manifest.webmanifest')).update(leer('src/sw.js')).digest('hex').slice(0, 10);
 writeFileSync(new URL('sw.js', import.meta.url), leer('src/sw.js').replace('__VERSION__', huella));
 console.log(`index.html ${(html.length / 1024).toFixed(1)} KB · versión ${huella}`);
