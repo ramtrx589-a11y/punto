@@ -1,6 +1,6 @@
 // Guarda la app en el celular para que abra sin internet. VERSION la pone build.mjs con la huella de los archivos,
 // así cada cambio publicado se detecta solo.
-const VERSION = 'punto-ddb1acbda6';
+const VERSION = 'punto-d7b74a8ef9';
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest',
   './icons/icono-192.png', './icons/icono-512.png', './icons/icono-maskable-192.png', './icons/icono-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon.png', './icons/atajo-mas.png', './icons/atajo-menos.png', './icons/atajo-check.png'];

@@ -81,6 +81,7 @@ textarea.campo { resize: none; min-height: 84px; }
 .campo::placeholder { color: #6b6e75; }
 .monto { font-family: "Doto", system-ui; font-weight: 900; font-size: 54px; text-align: center; border: 0; background: transparent; padding: 6px 0; border-radius: 0; border-bottom: 1.5px solid var(--linea); }
 .dos { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: stretch; }
+.dos > *, .campo { min-width: 0; }
 .alterna { display: grid; border: 1.5px solid var(--linea); border-radius: 22px; overflow: hidden; }
 .alterna button { border: 0; background: transparent; padding: 0 20px; font-size: 16px; color: var(--tenue); transition: background .2s, color .2s; }
 .alterna button.sel { background: var(--blanco); color: #000; font-weight: 600; }
@@ -225,6 +226,25 @@ textarea.campo { resize: none; min-height: 84px; }
 .anillo .avance { stroke: var(--blanco); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset 1s var(--sube); }
 .anillo text { fill: var(--texto); font-family: "Doto", system-ui; font-weight: 900; font-size: 22px; }
 .meta .botones { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+
+/* ---------- Deudas ---------- */
+.deuda { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; width: 100%; padding: 12px 0; border: 0; border-top: 1px solid var(--linea); background: none; text-align: left; }
+.deuda:first-of-type, .resumen + .deuda { border-top: 0; }
+.deuda small { display: block; color: var(--tenue); font-size: 14px; }
+.deuda .m { font-weight: 700; text-align: right; white-space: nowrap; }
+.deuda .m small { font-weight: 400; }
+.deuda .m.sal { color: var(--rojo); }
+.deuda .barrita { grid-column: 1 / -1; margin-top: 2px; }
+.dos-btn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.deuda-falta { font-size: 52px; line-height: 1; margin-top: 6px; overflow-wrap: anywhere; }
+.segmento { grid-auto-flow: column; grid-auto-columns: 1fr; margin: 0 0 16px; }
+.segmento button { padding: 11px 8px; }
+.ajuste-col { flex-direction: column; align-items: stretch; }
+.ajuste-col .segmento { margin: 4px 0 0; }
+
+/* tamaño del texto: escala toda la app, como el tamaño de pantalla de Android */
+html[data-letra="chica"] body { zoom: .9; }
+html[data-letra="grande"] body { zoom: 1.12; }
 
 /* ---------- Cumpleaños ---------- */
 .sigue { padding: 22px 20px 18px; }

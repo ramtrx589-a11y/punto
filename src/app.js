@@ -32,10 +32,12 @@
 
   // ---------- dinero ----------
   // formato $1,234.50 hecho a mano: Intl.NumberFormat tarda en cargar sus datos al abrir la app en frío
-  const pesos = n => {
+  const pesosReal = n => {
     const c = Math.round(Math.abs(n) * 100), e = String(Math.floor(c / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ','), d = c % 100;
     return (n < 0 && c ? '-' : '') + '$' + e + (d ? '.' + String(d).padStart(2, '0') : '');
   };
+  // con "ocultar cantidades" todo el dinero sale como $•••
+  const pesos = n => (D && D.ajustes.oculto ? '$•••' : pesosReal(n));
   // comparar textos sin localeCompare (también carga datos de idioma); las fechas ISO se ordenan bien así
   const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
   // acepta 150, 85.50, 85,50 (coma decimal del teclado), 1,250 y $1 250
@@ -50,16 +52,16 @@
   const CLAVE = 'punto-datos';
   const VACIO = () => ({
     v: 1, t: 0,
-    ajustes: { moodle: 'https://moodlesanjose.sems.udg.mx/', pin: null, huella: null, ultimoRespaldo: null, bloqueoMin: 1, vibrar: true,
+    ajustes: { moodle: 'https://moodlesanjose.sems.udg.mx/', pin: null, huella: null, ultimoRespaldo: null, bloqueoMin: 1, vibrar: true, letra: 'normal', oculto: false,
       materias: ['Matemáticas', 'Ciencias', 'Química', 'Tutoría', 'Deportes', 'Tecno', 'Educación socioemocional', 'Español', 'Inglés'] },
-    tareas: [], movs: [], metas: [], personas: [],
+    tareas: [], movs: [], metas: [], personas: [], deudas: [], pendientes: [],
     cuentas: [{ id: 'efectivo', nombre: 'Efectivo', inicial: 0 }, { id: 'bienestar', nombre: 'Tarjeta del Bienestar', inicial: 0 }, { id: 'mama', nombre: 'Con mi mamá', inicial: 0 }],
     categorias: { salida: ['Comida', 'Escuela', 'Salidas', 'Ropa', 'Celular', 'Bici', 'Regalos', 'Otros'], entrada: ['Beca', 'Trabajo', 'Páginas web', 'Regalo', 'Otros'] },
   });
   // completa lo que falte (datos de una versión anterior o un respaldo viejo)
   function normalizar(v) {
     const b = VACIO(), d = Object.assign(b, v, { ajustes: Object.assign(VACIO().ajustes, v.ajustes) });
-    for (const k of ['tareas', 'movs', 'metas', 'personas', 'cuentas']) if (!Array.isArray(d[k])) d[k] = VACIO()[k];
+    for (const k of ['tareas', 'movs', 'metas', 'personas', 'cuentas', 'deudas', 'pendientes']) if (!Array.isArray(d[k])) d[k] = VACIO()[k];
     if (!d.cuentas.length) d.cuentas = VACIO().cuentas;
     d.categorias = Object.assign(VACIO().categorias, d.categorias);
     for (const k of ['salida', 'entrada']) if (!Array.isArray(d.categorias[k]) || !d.categorias[k].length) d.categorias[k] = VACIO().categorias[k];
@@ -68,7 +70,8 @@
     return limpiar(d);
   }
   // cada dato con su tipo y forma correctos: un respaldo dañado o editado a mano no puede romper la app ni meter HTML
-  const FECHA = /^\d{4}-\d{2}-\d{2}$/, TIPOS = ['entrada', 'salida', 'traspaso', 'ahorro', 'retiro'];
+  const FECHA = /^\d{4}-\d{2}-\d{2}$/, TIPOS = ['entrada', 'salida', 'traspaso', 'ahorro', 'retiro', 'prestar', 'prestamo', 'cobro', 'pago'];
+  // prestar: le das dinero a alguien (te debe) · prestamo: alguien te da (le debes) · cobro: te paga · pago: le pagas
   const idOk = x => String(x ?? '').replace(/[^\w-]/g, '').slice(0, 40) || uid();
   const txt = (x, n) => (x == null ? '' : String(x)).slice(0, n);
   const num = x => (Number.isFinite(Number(x)) ? Number(x) : 0);
@@ -76,13 +79,17 @@
   function limpiar(d) {
     d.tareas = d.tareas.filter(t => t && fechaOk(t.fecha)).map(t => ({ ...t, id: idOk(t.id), materia: txt(t.materia, 60), texto: txt(t.texto, 300),
       tipo: t.tipo === 'examen' ? 'examen' : 'tarea', hecha: !!t.hecha, hechaEn: fechaOk(t.hechaEn), creada: num(t.creada) }));
-    d.movs = d.movs.filter(m => m && TIPOS.includes(m.tipo) && fechaOk(m.fecha) && num(m.monto) > 0).map(m => ({ ...m, id: idOk(m.id), monto: num(m.monto), cuenta: idOk(m.cuenta),
+    d.movs = d.movs.filter(m => m && TIPOS.includes(m.tipo) && fechaOk(m.fecha) && num(m.monto) > 0).map(m => ({ ...m, id: idOk(m.id), monto: num(m.monto), cuenta: m.cuenta == null ? null : idOk(m.cuenta), ...(m.deuda != null && { deuda: idOk(m.deuda) }),
       ...(m.destino != null && { destino: idOk(m.destino) }), ...(m.meta != null && { meta: idOk(m.meta) }), ...(m.categoria != null && { categoria: txt(m.categoria, 40) }),
       nota: txt(m.nota, 120), creado: num(m.creado) }));
     d.metas = d.metas.filter(m => m && num(m.objetivo) > 0).map(m => ({ ...m, id: idOk(m.id), nombre: txt(m.nombre, 40) || 'Meta', objetivo: num(m.objetivo), fecha: fechaOk(m.fecha) }));
     const entero = (x, a, b) => Number.isInteger(Number(x)) && Number(x) >= a && Number(x) <= b;
     d.personas = d.personas.filter(p => p && entero(p.dia, 1, 31) && entero(p.mes, 1, 12)).map(p => ({ ...p, id: idOk(p.id), nombre: txt(p.nombre, 50) || 'Sin nombre',
       dia: Number(p.dia), mes: Number(p.mes), anio: entero(p.anio, 1900, 2200) ? Number(p.anio) : null, relacion: txt(p.relacion, 40), ideas: txt(p.ideas, 200) }));
+    d.deudas = d.deudas.filter(x => x && num(x.monto) > 0 && (x.tipo === 'meDeben' || x.tipo === 'debo') && fechaOk(x.fecha)).map(x => ({ ...x, id: idOk(x.id), quien: txt(x.quien, 50) || 'Alguien',
+      monto: num(x.monto), nota: txt(x.nota, 120), limite: fechaOk(x.limite), creada: num(x.creada) }));
+    const deudasOk = new Set(d.deudas.map(x => x.id)); d.movs = d.movs.filter(m => !m.deuda || deudasOk.has(m.deuda));
+    d.pendientes = d.pendientes.filter(x => x && txt(x.texto, 200).trim()).map(x => ({ ...x, id: idOk(x.id), texto: txt(x.texto, 200), fecha: fechaOk(x.fecha), hecha: !!x.hecha, hechaEn: fechaOk(x.hechaEn), creada: num(x.creada) }));
     d.cuentas = d.cuentas.filter(c => c && c.id != null).map(c => ({ ...c, id: idOk(c.id), nombre: txt(c.nombre, 30) || 'Cuenta', inicial: num(c.inicial) }));
     if (!d.cuentas.length) d.cuentas = VACIO().cuentas;
     const a = d.ajustes;
@@ -93,7 +100,8 @@
     a.ultimoRespaldo = fechaOk(a.ultimoRespaldo);
     if (!(a.pin && typeof a.pin.sal === 'string' && typeof a.pin.hash === 'string')) a.pin = null;
     if (!(a.pin && a.huella && typeof a.huella.id === 'string')) a.huella = null;
-    a.vibrar = a.vibrar !== false;
+    a.vibrar = a.vibrar !== false; a.oculto = a.oculto === true;
+    if (!['chica', 'normal', 'grande'].includes(a.letra)) a.letra = 'normal';
     d.v = 1; d.t = num(d.t);
     return d;
   }
@@ -133,7 +141,8 @@
       if (m.tipo === 'salida' && m.cuenta === cid) s -= m.monto;
       if (m.tipo === 'traspaso') { if (m.cuenta === cid) s -= m.monto; if (m.destino === cid) s += m.monto; }
       if (m.tipo === 'ahorro' && m.cuenta === cid) s -= m.monto;
-      if (m.tipo === 'retiro' && m.cuenta === cid) s += m.monto;
+      if ((m.tipo === 'retiro' || m.tipo === 'prestamo' || m.tipo === 'cobro') && m.cuenta === cid) s += m.monto;
+      if ((m.tipo === 'prestar' || m.tipo === 'pago') && m.cuenta === cid) s -= m.monto;
     }
     return s;
   }
@@ -142,6 +151,11 @@
   const totalMetas = () => D.metas.reduce((s, m) => s + ahorrado(m.id), 0);
   const nombreCuenta = id => (D.cuentas.find(c => c.id === id) || {}).nombre || 'Cuenta borrada';
   const nombreMeta = id => (D.metas.find(x => x.id === id) || {}).nombre;
+  // deudas: lo que falta = monto − abonos
+  const abonos = id => D.movs.filter(m => m.deuda === id && (m.tipo === 'cobro' || m.tipo === 'pago'));
+  const falta = x => Math.round((x.monto - abonos(x.id).reduce((s, m) => s + m.monto, 0)) * 100) / 100;
+  const deudasActivas = tipo => D.deudas.filter(x => (!tipo || x.tipo === tipo) && falta(x) > 0);
+  const totalDeudas = tipo => deudasActivas(tipo).reduce((s, x) => s + falta(x), 0);
 
   // cumpleaños: cuántos días faltan y cuántos cumple
   function proximo(p) {
@@ -214,7 +228,10 @@
   const ICO = {
     ajustes: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',
     candado: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
-    izq: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>', der: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+    izq: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+    ojo: '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    ojoNo: '<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a18 18 0 0 1-3.2 4.1M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.8 0 3.4-.5 4.7-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
+    lupa: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>', der: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
   };
   const PALOMITA = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
@@ -335,13 +352,20 @@
   });
   $('#btn-mas').onclick = () => { vibra(8); abrirHoja(`<h3>¿Qué anotas?</h3><div class="opciones-mas entra">
       <button data-n="salida"><span class="dot rojo">−$</span>Gasto</button><button data-n="entrada"><span class="dot">+$</span>Entrada</button>
-      <button data-n="tarea"><span class="dot">✓</span>Tarea</button><button data-n="cumple"><span class="dot">*</span>Cumpleaños</button></div>`,
+      <button data-n="tarea"><span class="dot">✓</span>Tarea</button><button data-n="pendiente"><span class="dot">○</span>Pendiente</button>
+      <button data-n="deuda"><span class="dot">⇄</span>Préstamo o deuda</button><button data-n="cumple"><span class="dot">*</span>Cumpleaños</button></div>`,
     c => c.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; cerrarHoja(); setTimeout(() => nuevo(b.dataset.n), 340); })); };
   function nuevo(que) {
     if (que === 'salida' || que === 'entrada') hojaMov({ tipo: que });
     else if (que === 'tarea') { ir('tareas'); setTimeout(() => { const t = $('#t-texto'); if (t) { t.focus(); t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, 140); }
     else if (que === 'cumple') hojaPersona();
+    else if (que === 'deuda') hojaDeuda();
+    else if (que === 'pendiente') { tLista = 'personal'; if (seccion === 'tareas') refrescar(); else ir('tareas'); setTimeout(() => { const t = $('#pe-texto'); if (t) { t.focus(); t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, 140); }
   }
+  // ojo para tapar o mostrar las cantidades de dinero
+  const botonOjo = () => `<button class="icono-btn" id="ojo" aria-label="${D.ajustes.oculto ? 'Mostrar cantidades' : 'Ocultar cantidades'}" aria-pressed="${D.ajustes.oculto}">${D.ajustes.oculto ? ICO.ojoNo : ICO.ojo}</button>`;
+  function conectarOjo() { const b = $('#ojo'); if (b) b.onclick = () => { D.ajustes.oculto = !D.ajustes.oculto; guardar(); vibra(8); ultimos.clear(); refrescar(); aviso(D.ajustes.oculto ? 'Cantidades ocultas.' : 'Cantidades visibles.'); }; }
+  const aplicarLetra = () => { document.documentElement.dataset.letra = D.ajustes.letra; };
 
   // ---------- HOY ----------
   function vHoy() {
@@ -351,17 +375,20 @@
     const inicioMes = iso(new Date(h.getFullYear(), h.getMonth(), 1));
     const gastosMes = D.movs.filter(m => m.tipo === 'salida' && m.fecha >= inicioMes && m.fecha <= hoyS).reduce((s, m) => s + m.monto, 0);
     const meta = D.metas[0], total = totalCuentas(), apartado = totalMetas(), hayDatos = D.tareas.length + D.movs.length + D.personas.length > 0;
-    const sinRespaldo = hayDatos && (!D.ajustes.ultimoRespaldo || difDias(D.ajustes.ultimoRespaldo, hoyS) >= 7);
+    const sinRespaldo = (hayDatos || D.deudas.length + D.pendientes.length > 0) && (!D.ajustes.ultimoRespaldo || difDias(D.ajustes.ultimoRespaldo, hoyS) >= 7);
     const lunes = masDias(h, -((h.getDay() + 6) % 7)), semana = Array.from({ length: 7 }, (_, i) => iso(masDias(lunes, i)));
     const atrasadas = pend.filter(t => t.fecha < hoyS).length, paraHoy = pend.filter(t => t.fecha === hoyS).length;
     const examen = pend.find(t => t.tipo === 'examen' && t.fecha >= hoyS && difDias(hoyS, t.fecha) <= 1);
+    const urgentes = deudasActivas().filter(x => x.limite && difDias(hoyS, x.limite) <= 3).sort((a, b) => cmp(a.limite, b.limite));
+    const teDeben = totalDeudas('meDeben'), debes = totalDeudas('debo');
+    const misPend = D.pendientes.filter(x => !x.hecha).sort(ordenPend);
     const nota = atrasadas ? `Tienes ${atrasadas} ${atrasadas === 1 ? 'tarea atrasada' : 'tareas atrasadas'}.`
       : examen ? `${examen.fecha === hoyS ? 'Hoy' : 'Mañana'} tienes examen de ${esc(examen.materia)}.`
       : paraHoy ? `Hoy entregas ${paraHoy === 1 ? 'una tarea' : `${paraHoy} tareas`}.`
       : pend.length ? 'Vas al día con tus tareas.' : 'No tienes nada pendiente.';
     vista.innerHTML = `
       <header class="portada">
-        <div class="portada-btns">${D.ajustes.pin ? `<button class="icono-btn" id="bloquear" aria-label="Bloquear">${ICO.candado}</button>` : ''}<button class="icono-btn" id="a-ajustes" aria-label="Ajustes">${ICO.ajustes}</button></div>
+        <div class="portada-btns">${botonOjo()}${D.ajustes.pin ? `<button class="icono-btn" id="bloquear" aria-label="Bloquear">${ICO.candado}</button>` : ''}<button class="icono-btn" id="a-ajustes" aria-label="Ajustes">${ICO.ajustes}</button></div>
         <h1 class="dot dia-num" aria-label="${larga(h)}">${h.getDate()}<i class="punto-rojo"></i></h1>
         <div class="portada-txt" aria-hidden="true"><b>${mayus(DIAS[h.getDay()])}</b><span>${MESES[h.getMonth()]} ${h.getFullYear()}</span></div>
         <p class="portada-saludo">${saludoHora()}. ${nota}</p>
@@ -383,7 +410,7 @@
         <button class="widget ancho" data-va="dinero" aria-label="Dinero">
           <span class="w-et">Tu dinero</span>
           <span class="dot w-dinero" data-cuenta="${total}" data-fmt="pesos" data-clave="total">${pesos(total)}</span>
-          <small>Gastaste <b>${pesos(gastosMes)}</b> en ${MESES[h.getMonth()]}${apartado ? ` · ${pesos(apartado)} apartado en metas` : ''}</small>
+          <small>Gastaste <b>${pesos(gastosMes)}</b> en ${MESES[h.getMonth()]}${apartado ? ` · ${pesos(apartado)} apartado en metas` : ''}${teDeben ? ` · te deben ${pesos(teDeben)}` : ''}${debes ? ` · debes ${pesos(debes)}` : ''}</small>
         </button>
         ${meta ? `<button class="widget ancho w-meta" data-va="dinero" aria-label="Meta ${esc(meta.nombre)}">${anillo(ahorrado(meta.id) / meta.objetivo, pct(ahorrado(meta.id), meta.objetivo))}
           <span><span class="w-et">Meta</span><b>${esc(meta.nombre)}</b><small>${pesos(ahorrado(meta.id))} de ${pesos(meta.objetivo)} · ${ritmo(meta)}</small></span></button>` : ''}
@@ -391,9 +418,16 @@
       ${pend.length ? `<section class="tarjeta"><h2>Para entregar <button data-va="tareas">Ver todas</button></h2>
         <ul class="mini-lista">${pend.slice(0, 4).map(t => { const n = difDias(hoyS, t.fecha); return `<li><span>${esc(t.materia)}${t.tipo === 'examen' ? ' · <span class="rojo">examen</span>' : ''}<br><span class="tenue">${esc(t.texto)}</span></span><span class="cuando ${n <= 1 ? 'rojo' : ''}">${cuando(t.fecha)}</span></li>`; }).join('')}</ul>
       </section>` : ''}
+      ${urgentes.length ? `<section class="tarjeta"><h2>Cobros y pagos <button data-va="dinero" data-ancla="deudas">Ver deudas</button></h2>
+        <ul class="mini-lista">${urgentes.slice(0, 4).map(x => { const n = difDias(hoyS, x.limite); return `<li><span>${x.tipo === 'meDeben' ? `${esc(x.quien)} te debe` : `Le debes a ${esc(x.quien)}`}<br><span class="tenue">${pesos(falta(x))}</span></span><span class="cuando ${n <= 0 ? 'rojo' : ''}">${n < 0 ? `venció ${cuando(x.limite)}` : cuando(x.limite)}</span></li>`; }).join('')}</ul>
+      </section>` : ''}
+      ${misPend.length ? `<section class="tarjeta"><h2>Tus pendientes <button data-va="tareas" data-lista="personal">Ver todos</button></h2>
+        <ul class="mini-lista">${misPend.slice(0, 3).map(x => `<li><span>${esc(x.texto)}</span><span class="cuando ${x.fecha && x.fecha <= hoyS ? 'rojo' : ''}">${x.fecha ? cuando(x.fecha) : ''}</span></li>`).join('')}</ul>
+      </section>` : ''}
       ${sinRespaldo ? `<section class="tarjeta recordatorio"><p><b>Haz un respaldo.</b> Tus datos solo viven en este celular. ${D.ajustes.ultimoRespaldo ? `El último fue ${cuando(D.ajustes.ultimoRespaldo)}.` : 'Todavía no haces ninguno.'}</p><button class="btn sec" id="respaldar">Guardar respaldo</button></section>` : ''}`;
-    $$('[data-va]').forEach(b => b.onclick = () => { vibra(6); ir(b.dataset.va); });
-    $('#a-ajustes').onclick = () => ir('ajustes');
+    $$('[data-va]').forEach(b => b.onclick = () => { vibra(6); if (b.dataset.va === 'tareas') tLista = b.dataset.lista || 'prepa'; ir(b.dataset.va);
+      if (b.dataset.ancla) setTimeout(() => { const a = document.getElementById(b.dataset.ancla); if (a) a.scrollIntoView({ behavior: menosMov ? 'auto' : 'smooth', block: 'start' }); }, 120); });
+    $('#a-ajustes').onclick = () => ir('ajustes'); conectarOjo();
     const bq = $('#bloquear'); if (bq) bq.onclick = () => bloquear(false);
     const rs = $('#respaldar'); if (rs) rs.onclick = respaldar;
     if (hoyC.length && animar) setTimeout(() => enSeccion('hoy', () => chispas($('.hoy-cumple'), 22)), 500);
@@ -407,8 +441,12 @@
   }
 
   // ---------- TAREAS ----------
-  let tMateria = null, tTipo = 'tarea', tFecha = null, tTexto = '';
+  let tMateria = null, tTipo = 'tarea', tFecha = null, tTexto = '', tLista = 'prepa';
+  const segmento = () => { const n = D.pendientes.filter(x => !x.hecha).length;
+    return `<div class="alterna segmento" id="t-lista" role="tablist"><button role="tab" data-v="prepa" class="${tLista === 'prepa' ? 'sel' : ''}" aria-selected="${tLista === 'prepa'}">Prepa</button><button role="tab" data-v="personal" class="${tLista === 'personal' ? 'sel' : ''}" aria-selected="${tLista === 'personal'}">Personal${n ? ` · ${n}` : ''}</button></div>`; };
+  function conectarSegmento() { $('#t-lista').onclick = e => { const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === tLista) return; vibra(5); tLista = b.dataset.v; ir('tareas', true); }; }
   function vTareas() {
+    if (tLista === 'personal') return vPersonal();
     const h = hoyD(), hoyS = iso(h), pend = D.tareas.filter(t => !t.hecha).sort((a, b) => cmp(a.fecha, b.fecha) || a.creada - b.creada);
     const nHechas = D.tareas.filter(t => t.hecha).length, hechas = D.tareas.filter(t => t.hecha).sort((a, b) => cmp(b.hechaEn || '', a.hechaEn || '')).slice(0, 15);
     const lunes = masDias(h, -((h.getDay() + 6) % 7)), semana = Array.from({ length: 7 }, (_, i) => masDias(lunes, i));
@@ -420,6 +458,7 @@
     const grupos = {}; pend.forEach(t => { (grupos[t.fecha] = grupos[t.fecha] || []).push(t); });
     vista.innerHTML = `
       <div class="cab"><div><h1>Tareas prepa</h1><p>${larga(h)}</p></div><button class="btn-chico" id="moodle">Moodle</button></div>
+      ${segmento()}
       <div class="estado">${matriz(n > 0)}<div><b>${n ? `${n} ${n === 1 ? 'pendiente' : 'pendientes'}` : 'Todo entregado'}</b><span>${n ? `La más cercana: ${cuando(primera.fecha)}` : 'Nada pendiente'}</span></div></div>
       <section class="tarjeta"><h2>Esta semana <span>${tareasSemana.length ? `${tareasSemana.length} ${tareasSemana.length === 1 ? 'tarea' : 'tareas'}` : 'Sin tareas'}</span></h2>
         <div class="semana">${'LMMJVSD'.split('').map(l => `<span class="ld" aria-hidden="true">${l}</span>`).join('')}
@@ -442,7 +481,7 @@
           : vacioGlifo('tareas', 'No tienes nada pendiente. Cuando anotes algo aparece aquí.')}
       </section>
       ${hechas.length ? `<section class="tarjeta"><details><summary class="tenue" style="cursor:pointer">Entregadas (${nHechas})</summary><div style="margin-top:10px">${hechas.map(filaTarea).join('')}</div></details></section>` : ''}`;
-    $('#moodle').onclick = abrirMoodle;
+    $('#moodle').onclick = abrirMoodle; conectarSegmento();
     pastillas($('#t-materias'), v => { tMateria = v; });
     $('#t-texto').oninput = e => { tTexto = e.target.value; };
     $('#t-tipo').onclick = e => { const b = e.target.closest('button'); if (!b) return; vibra(5); tTipo = b.dataset.v; $$('#t-tipo button').forEach(x => x.classList.toggle('sel', x === b)); $('#t-anotar').textContent = `Anotar ${tTipo}`; };
@@ -489,6 +528,69 @@
         aviso('Tarea borrada.', { texto: 'Deshacer', accion: () => { D.tareas.splice(Math.min(i, D.tareas.length), 0, t); guardar(); refrescar(); } }); };
     });
   }
+  // ---------- PENDIENTES PERSONALES ----------
+  let peFecha = null, peTexto = '';
+  const ordenPend = (a, b) => (a.fecha && b.fecha ? cmp(a.fecha, b.fecha) : a.fecha ? -1 : b.fecha ? 1 : 0) || a.creada - b.creada;
+  function vPersonal() {
+    const h = hoyD(), hoyS = iso(h), pend = D.pendientes.filter(x => !x.hecha).sort(ordenPend);
+    const hechos = D.pendientes.filter(x => x.hecha).sort((a, b) => cmp(b.hechaEn || '', a.hechaEn || '')), n = pend.length;
+    if (peFecha && peFecha < hoyS) peFecha = null;
+    const opciones = [['', 'Sin fecha'], [hoyS, 'Hoy'], [iso(masDias(h, 1)), 'Mañana']], enLista = opciones.some(o => o[0] === (peFecha || ''));
+    vista.innerHTML = `
+      <div class="cab"><div><h1>Pendientes</h1><p>Lo que no es de la prepa</p></div></div>
+      ${segmento()}
+      <div class="estado">${matriz(n > 0)}<div><b>${n ? `${n} ${n === 1 ? 'pendiente' : 'pendientes'}` : 'Nada pendiente'}</b><span>${n ? (pend[0].fecha ? `El más cercano: ${cuando(pend[0].fecha)}` : 'Ninguno tiene fecha') : 'Anota lo que tengas que hacer o comprar'}</span></div></div>
+      <section class="tarjeta">
+        <span class="etq">Qué tienes que hacer</span>
+        <input class="campo" id="pe-texto" maxlength="200" placeholder="Ej. comprar cadena para la bici" value="${esc(peTexto)}" autocomplete="off">
+        <span class="etq">Para cuándo</span>
+        <div class="pastillas desliza" id="pe-fechas">${opciones.map(([v, t]) => `<button class="pastilla ${(peFecha || '') === v ? 'sel' : ''}" data-v="${v}">${t}</button>`).join('')}
+          <label class="pastilla ${enLista ? '' : 'sel'}" style="position:relative"><span id="pe-otra-txt">${enLista ? 'Otra fecha' : cuando(peFecha)}</span><input type="date" id="pe-otra" min="${hoyS}" aria-label="Elegir otra fecha" style="position:absolute;inset:0;opacity:0;width:100%"></label></div>
+        <div class="acciones"><button class="btn" id="pe-anotar">Anotar pendiente</button></div>
+      </section>
+      <section class="tarjeta" id="lista-personal"><h2>Por hacer</h2>
+        ${n ? pend.map(filaPend).join('') : vacioGlifo('tareas', 'No tienes pendientes. Lo que anotes aquí también sale en Hoy.')}
+      </section>
+      ${hechos.length ? `<section class="tarjeta"><details><summary class="tenue" style="cursor:pointer">Hechos (${hechos.length})</summary><div style="margin-top:10px">${hechos.slice(0, 20).map(filaPend).join('')}</div>
+        <button class="btn-chico" id="pe-limpiar" style="margin-top:12px">Borrar los hechos</button></details></section>` : ''}`;
+    conectarSegmento();
+    $('#pe-texto').oninput = e => { peTexto = e.target.value; };
+    $('#pe-texto').onkeydown = e => { if (e.key === 'Enter') $('#pe-anotar').click(); };
+    pastillas($('#pe-fechas'), v => { peFecha = v || null; $('#pe-otra-txt').textContent = 'Otra fecha'; });
+    $('#pe-otra').onchange = e => { if (!e.target.value || e.target.value < hoyIso()) return; peFecha = e.target.value; refrescar(); };
+    $('#pe-anotar').onclick = e => {
+      const texto = $('#pe-texto').value.trim(); if (!texto) { $('#pe-texto').focus(); return error('Escribe qué tienes que hacer.'); }
+      D.pendientes.push({ id: uid(), texto, fecha: peFecha, hecha: false, hechaEn: null, creada: Date.now() });
+      guardar(); vibra(12); chispas(e.target); aviso(peFecha ? `Anotado para ${cuando(peFecha)}.` : 'Anotado.');
+      peTexto = ''; $('#pe-texto').blur(); setTimeout(() => enSeccion('tareas', refrescar), 250);
+    };
+    const lim = $('#pe-limpiar'); if (lim) lim.onclick = () => { const antes = D.pendientes.slice(); D.pendientes = D.pendientes.filter(x => !x.hecha); guardar(); refrescar();
+      aviso('Hechos borrados.', { texto: 'Deshacer', accion: () => { D.pendientes = antes; guardar(); refrescar(); } }); };
+    vista.onclick = e => {
+      const fila = e.target.closest('[data-pid]'); if (!fila) return;
+      const x = D.pendientes.find(y => y.id === fila.dataset.pid); if (!x) return;
+      const b = e.target.closest('.palomita');
+      if (b) {
+        if (b.disabled) return; b.disabled = true;
+        x.hecha = !x.hecha; x.hechaEn = x.hecha ? hoyIso() : null; guardar(); b.classList.toggle('on', x.hecha);
+        if (x.hecha) { vibra([10, 30, 16]); chispas(b, 16); setTimeout(() => fila.classList.add('sale'), 380); setTimeout(() => enSeccion('tareas', refrescar), 720);
+          aviso('¡Hecho!', { texto: 'Deshacer', accion: () => { x.hecha = false; x.hechaEn = null; guardar(); refrescar(); } }); }
+        else { vibra(6); setTimeout(() => enSeccion('tareas', refrescar), 200); }
+      } else if (e.target.closest('.mas-op')) hojaPend(x);
+    };
+  }
+  const filaPend = x => `<div class="tarea ${x.hecha ? 'hecha' : ''}" data-pid="${x.id}"><button class="palomita ${x.hecha ? 'on' : ''}" aria-label="${x.hecha ? 'Marcar como pendiente' : 'Marcar como hecho'}" aria-pressed="${x.hecha}">${PALOMITA}</button>
+    <div><p style="margin:0">${esc(x.texto)}</p>${x.fecha ? `<span class="materia ${!x.hecha && x.fecha < hoyIso() ? 'rojo' : ''}">${x.fecha < hoyIso() && !x.hecha ? `Se pasó: ${cuando(x.fecha)}` : cuando(x.fecha)}</span>` : ''}</div><button class="mas-op" aria-label="Opciones">⋯</button></div>`;
+  function hojaPend(x) {
+    abrirHoja(`<h3>Pendiente</h3><span class="etq">Qué tienes que hacer</span><textarea class="campo" id="pe-e-texto" rows="2" maxlength="200">${esc(x.texto)}</textarea>
+      <span class="etq">Para cuándo (opcional)</span><input class="campo" type="date" id="pe-e-fecha" value="${x.fecha || ''}">
+      <div class="acciones"><button class="btn" id="pe-e-ok">Guardar cambios</button><button class="btn peligro" id="pe-e-borrar">Borrar</button></div>`, c => {
+      $('#pe-e-ok', c).onclick = () => { const t = $('#pe-e-texto', c).value.trim(); if (!t) return error('Escribe qué tienes que hacer.'); x.texto = t; x.fecha = $('#pe-e-fecha', c).value || null; guardar(); vibra(10); cerrarHoja(); refrescar(); };
+      $('#pe-e-borrar', c).onclick = () => { const i = D.pendientes.indexOf(x); if (i < 0) return; D.pendientes.splice(i, 1); guardar(); cerrarHoja(); refrescar();
+        aviso('Pendiente borrado.', { texto: 'Deshacer', accion: () => { D.pendientes.splice(Math.min(i, D.pendientes.length), 0, x); guardar(); refrescar(); } }); };
+    });
+  }
+
   function abrirMoodle() { if (D.ajustes.moodle) window.open(D.ajustes.moodle, '_blank', 'noopener'); else hojaMoodle(false); }
   function hojaMoodle(desdeAjustes) {
     abrirHoja(`<h3>Link de Moodle</h3><p class="tenue">El botón Moodle de Tareas abre este link.</p>
@@ -524,12 +626,13 @@
     const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]), maxCat = cats.length ? cats[0][1] : 1;
     const esteMes = mesVer.getFullYear() === h.getFullYear() && mesVer.getMonth() === h.getMonth(), total = totalCuentas(), apartado = totalMetas();
     vista.innerHTML = `
-      <div class="cab"><div><h1>Tu dinero</h1><p>Lo que tienes entre todas tus cuentas</p></div></div>
+      <div class="cab"><div><h1>Tu dinero</h1><p>Lo que tienes entre todas tus cuentas</p></div><div class="cab-btns"><button class="icono-btn" id="buscar" aria-label="Buscar movimientos">${ICO.lupa}</button>${botonOjo()}</div></div>
       <section class="tarjeta"><div class="dot saldo-total" data-cuenta="${total}" data-fmt="pesos" data-clave="total">${pesos(total)}</div>
         ${apartado ? `<p class="tenue" style="margin:4px 0 0">Además, ${pesos(apartado)} apartados en tus metas</p>` : ''}
         <div class="cuentas" style="margin-top:16px">${D.cuentas.map(c => `<div class="cuenta"><span>${esc(c.nombre)}</span><b>${pesos(saldo(c.id))}</b></div>`).join('')}</div>
         <div class="tres" style="margin-top:14px"><button class="btn-chico" data-mov="salida"><span class="rojo">−</span> Gasto</button><button class="btn-chico" data-mov="entrada">+ Entrada</button><button class="btn-chico" data-mov="traspaso">⇄ Pasar</button></div>
       </section>
+      ${tarjetaDeudas()}
       <section class="tarjeta"><div class="mes-nav"><button class="icono-btn" id="mes-ant" aria-label="Mes anterior">${ICO.izq}</button><b>${MESES[mesVer.getMonth()]} ${mesVer.getFullYear()}</b><button class="icono-btn" id="mes-sig" aria-label="Mes siguiente" ${esteMes ? 'disabled style="opacity:.3"' : ''}>${ICO.der}</button></div>
         ${graficaMeses(h)}
         <div class="resumen"><div><span>Entró</span><b>${pesos(ent)}</b></div><div><span>Salió</span><b class="rojo">${pesos(sal)}</b></div></div>
@@ -552,14 +655,144 @@
     $$('[data-abona]').forEach(b => b.onclick = () => hojaMov({ tipo: 'ahorro', meta: b.dataset.abona }));
     $$('[data-retira]').forEach(b => b.onclick = () => hojaMov({ tipo: 'retiro', meta: b.dataset.retira }));
     $$('[data-edmeta]').forEach(b => b.onclick = () => hojaMeta(D.metas.find(m => m.id === b.dataset.edmeta)));
-    $$('.mov').forEach(b => b.onclick = () => { const m = D.movs.find(x => x.id === b.dataset.id); if (m) hojaMov(m); });
+    $$('.mov').forEach(b => b.onclick = () => abrirMovimiento(b.dataset.id));
+    $$('[data-deuda]').forEach(b => b.onclick = () => { const x = D.deudas.find(y => y.id === b.dataset.deuda); if (x) hojaVerDeuda(x); });
+    $$('[data-nueva-deuda]').forEach(b => b.onclick = () => hojaDeuda(null, b.dataset.nuevaDeuda));
+    $('#buscar').onclick = hojaBuscar; conectarOjo();
+  }
+  const abrirMovimiento = id => { const m = D.movs.find(x => x.id === id); if (!m) return; const x = m.deuda && D.deudas.find(y => y.id === m.deuda); if (x) hojaVerDeuda(x); else hojaMov(m); };
+
+  // ---------- DEUDAS ----------
+  const filaDeuda = x => { const f = falta(x), pagado = x.monto - f, n = x.limite ? difDias(hoyIso(), x.limite) : null;
+    return `<button class="deuda" data-deuda="${x.id}"><span><b>${esc(x.quien)}</b> <span class="tenue">${x.tipo === 'meDeben' ? 'te debe' : 'le debes'}</span>
+      <small>${f <= 0 ? 'Saldada' : x.limite ? `<span class="${n < 0 ? 'rojo' : ''}">${n < 0 ? `Venció ${cuando(x.limite)}` : `Para ${cuando(x.limite)}`}</span>` : 'Sin fecha'}${x.nota ? ` · ${esc(x.nota)}` : ''}</small></span>
+      <span class="m ${x.tipo === 'debo' && f > 0 ? 'sal' : ''}">${pesos(Math.max(0, f))}${pagado > 0 && f > 0 ? `<small>de ${pesos(x.monto)}</small>` : ''}</span>
+      ${pagado > 0 && f > 0 ? `<span class="barrita"><i style="width:${(100 * pagado / x.monto).toFixed(1)}%"></i></span>` : ''}</button>`; };
+  function tarjetaDeudas() {
+    const act = deudasActivas().sort((a, b) => (a.limite && b.limite ? cmp(a.limite, b.limite) : a.limite ? -1 : b.limite ? 1 : 0) || b.creada - a.creada);
+    const saldadas = D.deudas.filter(x => falta(x) <= 0), teDeben = totalDeudas('meDeben'), debes = totalDeudas('debo');
+    return `<section class="tarjeta" id="deudas"><h2>Deudas <span>${act.length ? `${act.length} ${act.length === 1 ? 'abierta' : 'abiertas'}` : ''}</span></h2>
+      ${D.deudas.length ? `<div class="resumen"><div><span>Te deben</span><b>${pesos(teDeben)}</b></div><div><span>Debes</span><b class="${debes ? 'rojo' : ''}">${pesos(debes)}</b></div></div>` : ''}
+      ${act.length ? act.map(filaDeuda).join('') : `<p class="vacio">${D.deudas.length ? 'Nadie te debe y no le debes a nadie.' : 'Anota cuando le prestes dinero a alguien o alguien te preste. Puedes registrar pagos en partes.'}</p>`}
+      <div class="dos-btn"><button class="btn-chico" data-nueva-deuda="meDeben">+ Me deben</button><button class="btn-chico" data-nueva-deuda="debo">+ Debo</button></div>
+      ${saldadas.length ? `<details style="margin-top:12px"><summary class="tenue" style="cursor:pointer">Saldadas (${saldadas.length})</summary>${saldadas.slice(-20).reverse().map(filaDeuda).join('')}</details>` : ''}
+    </section>`;
+  }
+  const nombresConocidos = () => [...new Set([...D.personas.map(p => p.nombre), ...D.deudas.map(x => x.quien)])].slice(0, 60);
+  const cuentasOpcion = (id, sel) => `<div class="pastillas" id="${id}">${D.cuentas.map(c => `<button class="pastilla ${c.id === sel ? 'sel' : ''}" data-v="${c.id}">${esc(c.nombre)}</button>`).join('')}<button class="pastilla ${!sel ? 'sel' : ''}" data-v="">No movió dinero</button></div>`;
+  const movInicial = x => D.movs.find(m => m.deuda === x.id && (m.tipo === 'prestar' || m.tipo === 'prestamo'));
+  function hojaDeuda(x, tipo0) {
+    const editando = !!x, tipo = x ? x.tipo : tipo0 || 'meDeben', ini = x ? movInicial(x) : null, abonado = x ? x.monto - falta(x) : 0;
+    let tp = tipo, cta = x ? (ini ? ini.cuenta : null) : D.cuentas[0] && D.cuentas[0].id;
+    const etqCuenta = () => (tp === 'meDeben' ? '¿De qué cuenta salió el dinero?' : '¿A qué cuenta entró el dinero?');
+    abrirHoja(`<h3>${editando ? 'Editar deuda' : 'Préstamo o deuda'}</h3>
+      ${editando ? '' : `<div class="alterna segmento" id="d-tipo"><button data-v="meDeben" class="${tp === 'meDeben' ? 'sel' : ''}">Me deben</button><button data-v="debo" class="${tp === 'debo' ? 'sel' : ''}">Debo</button></div>`}
+      <span class="etq" id="d-quien-etq">${tp === 'meDeben' ? '¿Quién te debe?' : '¿A quién le debes?'}</span>
+      <input class="campo" id="d-quien" list="d-nombres" maxlength="50" value="${esc(x ? x.quien : '')}" placeholder="Ej. Toño" autocomplete="off">
+      <datalist id="d-nombres">${nombresConocidos().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      <span class="etq">Cuánto</span><input class="campo monto" id="d-monto" inputmode="decimal" placeholder="$0" value="${x ? x.monto : ''}" aria-label="Cuánto" autocomplete="off">
+      <span class="etq" id="d-cuenta-etq">${etqCuenta()}</span>${cuentasOpcion('d-cuenta', cta)}
+      <span class="etq">Para qué (opcional)</span><input class="campo" id="d-nota" maxlength="120" value="${esc(x ? x.nota : '')}" placeholder="Ej. para el camión">
+      <span class="etq">Cuándo fue</span><input class="campo" type="date" id="d-fecha" value="${x ? x.fecha : hoyIso()}" max="${hoyIso()}">
+      <span class="etq">Pagar antes de (opcional)</span><input class="campo" type="date" id="d-limite" value="${x && x.limite ? x.limite : ''}">
+      <div class="acciones"><button class="btn" id="d-ok">${editando ? 'Guardar cambios' : 'Anotar'}</button></div>`, c => {
+      if ($('#d-tipo', c)) $('#d-tipo', c).onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; vibra(5); tp = b.dataset.v; $$('#d-tipo button', c).forEach(y => y.classList.toggle('sel', y === b));
+        $('#d-quien-etq', c).textContent = tp === 'meDeben' ? '¿Quién te debe?' : '¿A quién le debes?'; $('#d-cuenta-etq', c).textContent = etqCuenta(); };
+      pastillas($('#d-cuenta', c), v => { cta = v || null; });
+      if (!editando) setTimeout(() => { const i = $('#d-quien', c); if (i && hojaAbierta) i.focus(); }, 420);
+      $('#d-ok', c).onclick = e => {
+        const quien = $('#d-quien', c).value.trim(), monto = leerMonto($('#d-monto', c).value), fecha = $('#d-fecha', c).value || hoyIso(), limite = $('#d-limite', c).value || null;
+        if (!quien) return error(tp === 'meDeben' ? 'Escribe quién te debe.' : 'Escribe a quién le debes.');
+        if (!(monto > 0)) return error('Escribe la cantidad, por ejemplo 200');
+        if (fecha > hoyIso()) return error('La fecha no puede ser después de hoy.');
+        if (limite && limite < fecha) return error('La fecha para pagar no puede ser antes del préstamo.');
+        if (editando && monto < abonado) return error(`Ya te ${tp === 'meDeben' ? 'pagaron' : 'cobraron'} ${pesos(abonado)}; la cantidad no puede ser menor.`);
+        const d = x || { id: uid(), tipo: tp, creada: Date.now() };
+        Object.assign(d, { quien, monto, nota: $('#d-nota', c).value.trim(), fecha, limite });
+        if (!editando) D.deudas.push(d);
+        // el movimiento del préstamo: sale o entra de la cuenta elegida
+        const m = movInicial(d);
+        if (cta) { if (m) Object.assign(m, { monto, cuenta: cta, fecha }); else D.movs.push({ id: uid(), tipo: d.tipo === 'meDeben' ? 'prestar' : 'prestamo', monto, cuenta: cta, deuda: d.id, nota: '', fecha, creado: Date.now() }); }
+        else if (m) D.movs.splice(D.movs.indexOf(m), 1);
+        guardar(); vibra(12); chispas(e.target); cerrarHoja();
+        aviso(editando ? 'Cambios guardados.' : d.tipo === 'meDeben' ? `Anotado: ${quien} te debe ${pesos(monto)}.` : `Anotado: le debes ${pesos(monto)} a ${quien}.`);
+        setTimeout(() => (seccion === 'dinero' ? refrescar() : ir('dinero')), 340);
+      };
+    });
+  }
+  function hojaVerDeuda(x) {
+    const f = falta(x), pagos = abonos(x.id).sort((a, b) => cmp(b.fecha, a.fecha) || b.creado - a.creado), ini = movInicial(x), pagado = x.monto - f;
+    abrirHoja(`<h3>${x.tipo === 'meDeben' ? `${esc(x.quien)} te debe` : `Le debes a ${esc(x.quien)}`}</h3>
+      <p class="tenue" style="margin:0 0 10px">${cuando(x.fecha)}${ini ? ` · ${x.tipo === 'meDeben' ? 'salió de' : 'entró a'} ${esc(nombreCuenta(ini.cuenta))}` : ''}${x.nota ? ` · ${esc(x.nota)}` : ''}</p>
+      <div class="dot deuda-falta ${f <= 0 ? '' : x.tipo === 'debo' ? 'rojo' : ''}">${f <= 0 ? 'Saldada' : pesos(f)}</div>
+      <p class="tenue" style="margin:4px 0 0">${f <= 0 ? `Se pagaron los ${pesos(x.monto)}` : `Falta de ${pesos(x.monto)}${x.limite ? ` · para ${cuando(x.limite)}` : ''}`}</p>
+      <div class="barrita" style="margin:14px 0 6px"><i style="width:${(100 * Math.min(1, pagado / x.monto)).toFixed(1)}%"></i></div>
+      ${pagos.length ? `<span class="etq">Pagos</span><ul class="lista-edita">${pagos.map(m => `<li><span>${pesos(m.monto)} <span class="tenue">· ${cuando(m.fecha)}${m.cuenta ? ` · ${esc(nombreCuenta(m.cuenta))}` : ''}</span></span><button data-quita="${m.id}" aria-label="Quitar pago de ${pesos(m.monto)}">Quitar</button></li>`).join('')}</ul>` : ''}
+      <div class="acciones">${f > 0 ? `<button class="btn" id="v-pago">${x.tipo === 'meDeben' ? 'Me pagó' : 'Le pagué'}</button>` : ''}<button class="btn sec" id="v-editar">Editar</button><button class="btn peligro" id="v-borrar">Borrar</button></div>`, c => {
+      if ($('#v-pago', c)) $('#v-pago', c).onclick = () => { cerrarHoja(); setTimeout(() => hojaAbono(x), 340); };
+      $('#v-editar', c).onclick = () => { cerrarHoja(); setTimeout(() => hojaDeuda(x), 340); };
+      $('#v-borrar', c).onclick = () => {
+        const i = D.deudas.indexOf(x), suyos = D.movs.filter(m => m.deuda === x.id); if (i < 0) return;
+        D.deudas.splice(i, 1); D.movs = D.movs.filter(m => m.deuda !== x.id); guardar(); cerrarHoja(); refrescar();
+        aviso('Deuda borrada.', { texto: 'Deshacer', accion: () => { D.deudas.splice(Math.min(i, D.deudas.length), 0, x); D.movs.push(...suyos); guardar(); refrescar(); } });
+      };
+      $$('[data-quita]', c).forEach(b => b.onclick = () => { const k = D.movs.findIndex(m => m.id === b.dataset.quita); if (k < 0) return; const [m] = D.movs.splice(k, 1); guardar(); vibra(6); refrescar(); hojaVerDeuda(x);
+        aviso('Pago quitado.', { texto: 'Deshacer', accion: () => { D.movs.push(m); guardar(); refrescar(); } }); });
+    });
+  }
+  function hojaAbono(x) {
+    const f = falta(x); let cta = (movInicial(x) || {}).cuenta || (D.cuentas[0] && D.cuentas[0].id);
+    abrirHoja(`<h3>${x.tipo === 'meDeben' ? `${esc(x.quien)} te pagó` : `Le pagaste a ${esc(x.quien)}`}</h3><p class="tenue" style="margin:0">Falta ${pesos(f)}</p>
+      <input class="campo monto" id="a-monto" inputmode="decimal" placeholder="$0" aria-label="Cuánto" autocomplete="off">
+      <div class="pastillas" style="margin-top:12px"><button class="pastilla" id="a-todo">Todo: ${pesos(f)}</button></div>
+      <span class="etq">${x.tipo === 'meDeben' ? '¿A qué cuenta entró?' : '¿De qué cuenta salió?'}</span>${cuentasOpcion('a-cuenta', cta)}
+      <span class="etq">Fecha</span><input class="campo" type="date" id="a-fecha" value="${hoyIso()}" min="${x.fecha}" max="${hoyIso()}">
+      <div class="acciones"><button class="btn" id="a-ok">Registrar pago</button></div>`, c => {
+      pastillas($('#a-cuenta', c), v => { cta = v || null; });
+      $('#a-todo', c).onclick = () => { $('#a-monto', c).value = String(f); vibra(5); };
+      setTimeout(() => { const i = $('#a-monto', c); if (i && hojaAbierta) i.focus(); }, 420);
+      $('#a-ok', c).onclick = e => {
+        const monto = leerMonto($('#a-monto', c).value), fecha = $('#a-fecha', c).value || hoyIso();
+        if (!(monto > 0)) return error('Escribe cuánto fue.');
+        if (monto > f + 0.001) return error(`Solo falta ${pesos(f)}.`);
+        if (fecha > hoyIso()) return error('La fecha no puede ser después de hoy.');
+        D.movs.push({ id: uid(), tipo: x.tipo === 'meDeben' ? 'cobro' : 'pago', monto, cuenta: cta, deuda: x.id, nota: '', fecha, creado: Date.now() });
+        guardar(); cerrarHoja();
+        if (falta(x) <= 0) { vibra([10, 30, 16]); chispas(e.target, 20); aviso(x.tipo === 'meDeben' ? `¡${x.quien} ya te pagó todo!` : `¡Ya no le debes nada a ${x.quien}!`); }
+        else { vibra(12); aviso(`Pago anotado. Falta ${pesos(falta(x))}.`); }
+        setTimeout(() => (seccion === 'dinero' ? refrescar() : ir('dinero')), 340);
+      };
+    });
+  }
+
+  // ---------- BUSCAR MOVIMIENTOS ----------
+  const sinAcentos = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function hojaBuscar() {
+    abrirHoja(`<h3>Buscar movimientos</h3><input class="campo" id="b-texto" type="search" placeholder="Ej. tacos, beca, Toño, 150" autocomplete="off" aria-label="Buscar">
+      <p class="tenue" id="b-resumen" style="margin:12px 0 4px">Busca por categoría, nota, cuenta, persona o cantidad.</p><div id="b-lista"></div>`, c => {
+      const idx = D.movs.map(m => ({ m, t: sinAcentos([tituloMov(m), m.nota, m.categoria, m.cuenta && nombreCuenta(m.cuenta), m.destino && nombreCuenta(m.destino), String(m.monto), pesosReal(m.monto), larga(deIso(m.fecha)), MESES[deIso(m.fecha).getMonth()]].filter(Boolean).join(' ')) }));
+      let tb = 0;
+      const buscar = () => {
+        const q = sinAcentos($('#b-texto', c).value.trim()); if (!q) { $('#b-lista', c).innerHTML = ''; $('#b-resumen', c).textContent = 'Busca por categoría, nota, cuenta, persona o cantidad.'; return; }
+        const palabras = q.split(/\s+/), res = idx.filter(r => palabras.every(w => r.t.includes(w))).map(r => r.m).sort((a, b) => cmp(b.fecha, a.fecha) || b.creado - a.creado);
+        const gastado = res.filter(m => m.tipo === 'salida').reduce((s, m) => s + m.monto, 0);
+        $('#b-resumen', c).textContent = res.length ? `${res.length} ${res.length === 1 ? 'movimiento' : 'movimientos'}${gastado ? ` · gastaste ${pesos(gastado)} en total` : ''}` : 'No encontré nada con eso.';
+        $('#b-lista', c).innerHTML = res.slice(0, 80).map(filaMov).join('') + (res.length > 80 ? '<p class="tenue">Se muestran los 80 más recientes.</p>' : '');
+      };
+      $('#b-texto', c).oninput = () => { clearTimeout(tb); tb = setTimeout(buscar, 120); };
+      $('#b-lista', c).onclick = e => { const b = e.target.closest('.mov'); if (!b) return; cerrarHoja(); setTimeout(() => abrirMovimiento(b.dataset.id), 340); };
+      setTimeout(() => { const i = $('#b-texto', c); if (i && hojaAbierta) i.focus(); }, 420);
+    });
+  }
+  function tituloMov(m) {
+    const metaN = m.meta ? nombreMeta(m.meta) || 'una meta borrada' : '', quien = m.deuda ? (D.deudas.find(x => x.id === m.deuda) || {}).quien || 'alguien' : '';
+    return m.tipo === 'traspaso' ? `${nombreCuenta(m.cuenta)} → ${nombreCuenta(m.destino)}` : m.tipo === 'ahorro' ? `Apartado para ${metaN}` : m.tipo === 'retiro' ? `Sacado de ${metaN}`
+      : m.tipo === 'prestar' ? `Le prestaste a ${quien}` : m.tipo === 'prestamo' ? `${quien} te prestó` : m.tipo === 'cobro' ? `${quien} te pagó` : m.tipo === 'pago' ? `Le pagaste a ${quien}` : m.categoria || 'Sin categoría';
   }
   function filaMov(m) {
-    const metaN = m.meta ? nombreMeta(m.meta) || 'una meta borrada' : '';
-    const titulo = m.tipo === 'traspaso' ? `${nombreCuenta(m.cuenta)} → ${nombreCuenta(m.destino)}` : m.tipo === 'ahorro' ? `Apartado para ${metaN}` : m.tipo === 'retiro' ? `Sacado de ${metaN}` : m.categoria || 'Sin categoría';
-    const signo = m.tipo === 'entrada' || m.tipo === 'retiro' ? '+' : m.tipo === 'traspaso' ? '' : '−';
-    return `<button class="mov" data-id="${m.id}"><span>${esc(titulo)}${m.nota ? `<br><small>${esc(m.nota)}</small>` : ''}</span><span class="m ${m.tipo === 'salida' ? 'sal' : ''}">${signo}${pesos(m.monto)}</span>
-      <small>${cuando(m.fecha)}${m.tipo !== 'traspaso' ? ` · ${esc(nombreCuenta(m.cuenta))}` : ''}</small></button>`;
+    const signo = ['entrada', 'retiro', 'prestamo', 'cobro'].includes(m.tipo) ? '+' : m.tipo === 'traspaso' ? '' : '−';
+    return `<button class="mov" data-id="${m.id}"><span>${esc(tituloMov(m))}${m.nota ? `<br><small>${esc(m.nota)}</small>` : ''}</span><span class="m ${m.tipo === 'salida' ? 'sal' : ''}">${signo}${pesos(m.monto)}</span>
+      <small>${cuando(m.fecha)}${m.tipo === 'traspaso' ? '' : m.cuenta ? ` · ${esc(nombreCuenta(m.cuenta))}` : ' · no movió dinero'}</small></button>`;
   }
   function hojaMov(m0) {
     const editando = !!m0.id, m = Object.assign({ tipo: 'salida', monto: '', cuenta: D.cuentas[0] && D.cuentas[0].id, destino: D.cuentas[1] && D.cuentas[1].id, categoria: null, nota: '', fecha: hoyIso() }, m0);
@@ -706,6 +939,9 @@
         <div class="ajuste"><div>Materias<small>${a.materias.length} materias</small></div><button class="btn-chico" id="mat-ed">Editar</button></div>
       </section>
       <section class="tarjeta"><h2>La app</h2>
+        <div class="ajuste ajuste-col"><div>Tamaño del texto<small>Cambia el tamaño de toda la app</small></div>
+          <div class="alterna segmento" id="letra">${[['chica', 'Chica'], ['normal', 'Normal'], ['grande', 'Grande']].map(([v, t]) => `<button data-v="${v}" class="${a.letra === v ? 'sel' : ''}" aria-pressed="${a.letra === v}">${t}</button>`).join('')}</div></div>
+        <div class="ajuste"><div>Ocultar cantidades<small>Tus saldos salen como $••• (también con el ojo en Hoy y Dinero)</small></div><button class="interruptor" id="oculto" role="switch" aria-checked="${a.oculto}" aria-label="Ocultar cantidades"></button></div>
         <div class="ajuste"><div>Vibración<small>Un toque suave al anotar, entregar y cambiar de sección</small></div><button class="interruptor" id="vibrar" role="switch" aria-checked="${a.vibrar !== false}" aria-label="Vibración"></button></div>
       </section>
       <section class="tarjeta"><h2>Cuentas de dinero</h2>
@@ -717,11 +953,13 @@
         <div class="ajuste"><div>Cargar un respaldo<small>Reemplaza lo que hay en la app</small></div><label class="btn-chico" style="cursor:pointer">Elegir archivo<input type="file" id="cargar" accept="application/json,.json" hidden></label></div>
       </section>
       <section class="tarjeta"><h2>Borrar</h2><button class="btn peligro" id="borrar-todo">Borrar todos los datos</button></section>
-      <p class="tenue" style="text-align:center;font-size:13px">Punto · versión 2</p>`;
+      <p class="tenue" style="text-align:center;font-size:13px">Punto · versión 3</p>`;
     $('#volver').onclick = () => ir('hoy');
     $('#pin').onclick = () => { if (a.pin) { a.pin = null; a.huella = null; guardar(); aviso('PIN quitado.'); refrescar(); } else ponerPin(); };
     if ($('#huella')) $('#huella').onclick = () => { if (a.huella) { a.huella = null; guardar(); refrescar(); } else activarHuella(); };
     if ($('#min')) $('#min').onclick = () => { const op = [0, 1, 5, 15], i = (op.indexOf(a.bloqueoMin) + 1) % op.length; a.bloqueoMin = op[i]; guardar(); refrescar(); aviso(op[i] ? `Se bloquea tras ${op[i]} min fuera de la app.` : 'Se bloquea apenas salgas.'); };
+    $('#letra').onclick = e => { const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === a.letra) return; a.letra = b.dataset.v; guardar(); vibra(6); aplicarLetra(); refrescar(); };
+    $('#oculto').onclick = e => { a.oculto = !a.oculto; guardar(); vibra(8); ultimos.clear(); e.currentTarget.setAttribute('aria-checked', String(a.oculto)); };
     $('#vibrar').onclick = e => { a.vibrar = a.vibrar === false; guardar(); e.currentTarget.setAttribute('aria-checked', String(a.vibrar)); vibra(14); };
     $('#moodle-ed').onclick = () => hojaMoodle(true);
     $('#mat-ed').onclick = () => hojaLista('Materias', a.materias, l => { a.materias = l; });
@@ -730,7 +968,7 @@
     $('#cargar').onchange = cargarRespaldo;
     $('#borrar-todo').onclick = () => abrirHoja(`<h3>¿Borrar todo?</h3><p class="tenue">Se borran tus tareas, movimientos, metas y cumpleaños de este celular. No se puede deshacer, salvo que tengas un respaldo.</p>
       <div class="acciones"><button class="btn peligro" id="si">Sí, borrar todo</button><button class="btn sec" data-cerrar>Cancelar</button></div>`, c => {
-      $('#si', c).onclick = () => { D = VACIO(); guardar(); cerrarHoja(); aviso('Listo, la app quedó en blanco.'); tMateria = null; tTexto = ''; mesVer = null; ir('hoy'); };
+      $('#si', c).onclick = () => { D = VACIO(); guardar(); cerrarHoja(); aviso('Listo, la app quedó en blanco.'); tMateria = null; tTexto = ''; peTexto = ''; mesVer = null; aplicarLetra(); ir('hoy'); };
     });
   }
   function hojaCuenta(c) {
@@ -757,9 +995,9 @@
     f.text().then(t => {
       const v = JSON.parse(t);
       if (!v || v.v !== 1 || !Array.isArray(v.tareas) || !Array.isArray(v.movs)) throw new Error('formato');
-      abrirHoja(`<h3>¿Cargar este respaldo?</h3><p class="tenue">Trae ${v.tareas.length} tareas, ${v.movs.length} movimientos y ${(v.personas || []).length} cumpleaños. Lo que hay ahorita en la app se reemplaza.</p>
+      abrirHoja(`<h3>¿Cargar este respaldo?</h3><p class="tenue">Trae ${v.tareas.length} tareas, ${v.movs.length} movimientos, ${(v.deudas || []).length} deudas, ${(v.pendientes || []).length} pendientes y ${(v.personas || []).length} cumpleaños. Lo que hay ahorita en la app se reemplaza.</p>
         <div class="acciones"><button class="btn" id="si">Cargar</button><button class="btn sec" data-cerrar>Cancelar</button></div>`, c => {
-        $('#si', c).onclick = () => { const { pin, huella } = D.ajustes; D = normalizar(v); Object.assign(D.ajustes, { pin, huella }); guardar(); cerrarHoja(); aviso('Respaldo cargado.'); tMateria = null; mesVer = null; ir('hoy'); };
+        $('#si', c).onclick = () => { const { pin, huella } = D.ajustes; D = normalizar(v); Object.assign(D.ajustes, { pin, huella }); guardar(); cerrarHoja(); aviso('Respaldo cargado.'); tMateria = null; mesVer = null; aplicarLetra(); ir('hoy'); };
       });
     }).catch(() => error('Ese archivo no es un respaldo de Punto.')).finally(() => { e.target.value = ''; });
   }
@@ -859,13 +1097,13 @@
   // ---------- arranque ----------
   let arrancada = false;
   function arrancar() {
-    if (arrancada) return; arrancada = true;
+    if (arrancada) return; arrancada = true; aplicarLetra();
     if (D.ajustes.pin) bloquear(); else { ir('hoy'); revisarAtajo(); }
   }
   if (desdeLocal) arrancar(); // dibuja ya, sin esperar a IndexedDB
   leerBD().then(v => {
     if (v && typeof v === 'object' && (!desdeLocal || (v.t || 0) > (D.t || 0))) {
-      D = normalizar(v); espejo(JSON.stringify(D));
+      D = normalizar(v); espejo(JSON.stringify(D)); aplicarLetra();
       if (arrancada) {
         if (D.ajustes.pin && !bloqueada) bloquear(); else if (!D.ajustes.pin && bloqueada) desbloquear(); else if (!bloqueada) refrescar();
       }
