@@ -3,7 +3,7 @@
 const VERSION = 'punto-__VERSION__';
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest',
   './icons/icono-192.png', './icons/icono-512.png', './icons/icono-maskable-192.png', './icons/icono-maskable-512.png',
-  './icons/apple-touch-icon.png', './icons/favicon.png', './icons/atajo-mas.png', './icons/atajo-menos.png', './icons/atajo-check.png'];
+  './icons/apple-touch-icon.png', './icons/favicon.png', './icons/atajo-mas.png', './icons/atajo-menos.png', './icons/atajo-check.png', './icons/atajo-reloj.png'];
 // cache: 'reload' pide los archivos a internet y no a la memoria del navegador, para no guardar una versión vieja
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(ARCHIVOS.map(u => new Request(u, { cache: 'reload' }))))); });
 self.addEventListener('activate', e => {

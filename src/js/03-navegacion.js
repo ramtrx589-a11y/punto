@@ -1,0 +1,136 @@
+  // ---------- botón de atrás del celular ----------
+  // La pila es: Hoy → otra sección → hoja abierta. Atrás cierra la hoja, luego regresa a Hoy, luego sale de la app.
+  let prof = (history.state && history.state.p) || 0, ignorarPop = 0, ignorarHasta = 0, tHist = 0;
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function historial() {
+    clearTimeout(tHist);
+    tHist = setTimeout(() => {
+      const t = (seccion && seccion !== 'hoy' ? 1 : 0) + (enfoqueAbierto ? 1 : 0) + (hojaAbierta ? 1 : 0);
+      if (t > prof) while (prof < t) { prof++; history.pushState({ p: prof }, ''); }
+      else if (t < prof) { ignorarPop++; ignorarHasta = Date.now() + 1000; history.go(t - prof); prof = t; }
+    }, 0);
+  }
+  addEventListener('popstate', e => {
+    if (ignorarPop && Date.now() < ignorarHasta) { ignorarPop--; return; }
+    ignorarPop = 0; prof = (e.state && e.state.p) || 0;
+    if (bloqueada) return;
+    if (hojaAbierta) cerrarHoja(); else if (enfoqueAbierto) cerrarEnfoque(); else if (seccion !== 'hoy') ir('hoy'); else historial();
+  });
+
+  // ---------- hoja de abajo ----------
+  let hojaAbierta = false, tCierre = 0;
+  const hoja = $('#hoja'), panel = $('.hoja-panel'), fondo = $('.hoja-fondo');
+  function abrirHoja(html, montar) {
+    clearTimeout(tCierre);
+    $('#hoja-cuerpo').innerHTML = html; hoja.hidden = false; panel.scrollTop = 0; panel.style.transform = '';
+    hojaAbierta = true; document.documentElement.classList.add('con-hoja');
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (hojaAbierta) hoja.classList.add('abierta'); }));
+    if (montar) montar($('#hoja-cuerpo'));
+    if (!panel.contains(document.activeElement)) panel.focus({ preventScroll: true });
+    historial();
+  }
+  function cerrarHoja() {
+    if (!hojaAbierta) return;
+    hojaAbierta = false; hoja.classList.remove('abierta'); document.documentElement.classList.remove('con-hoja');
+    if (panel.contains(document.activeElement)) document.activeElement.blur();
+    tCierre = setTimeout(() => { hoja.hidden = true; $('#hoja-cuerpo').innerHTML = ''; }, 380);
+    historial();
+  }
+  hoja.addEventListener('click', e => { if (e.target.closest('[data-cerrar]')) cerrarHoja(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && hojaAbierta) cerrarHoja(); });
+  // arrastrar la hoja hacia abajo la cierra
+  (() => {
+    let y0 = 0, x0 = 0, t0 = 0, dy = 0, posible = false, activo = false;
+    panel.addEventListener('touchstart', e => {
+      activo = false; dy = 0;
+      if (e.touches.length !== 1 || !hojaAbierta) { posible = false; return; }
+      const t = e.touches[0]; y0 = t.clientY; x0 = t.clientX; t0 = performance.now();
+      posible = !!e.target.closest('.hoja-agarre') || (panel.scrollTop <= 0 && !e.target.closest('input, textarea, select, .desliza'));
+    }, { passive: true });
+    panel.addEventListener('touchmove', e => {
+      if (!posible) return;
+      const t = e.touches[0], d = t.clientY - y0, dx = t.clientX - x0;
+      if (!activo) {
+        if (d > 10 && d > Math.abs(dx) * 1.2) { activo = true; panel.classList.add('arrastra'); }
+        else { if (d < -6 || Math.abs(dx) > 10) posible = false; return; }
+      }
+      if (e.cancelable) e.preventDefault();
+      dy = Math.max(0, d - 10); panel.style.transform = `translateY(${dy}px)`; fondo.style.opacity = String(Math.max(0, 1 - dy / 420));
+    }, { passive: false });
+    const soltar = () => {
+      posible = false; if (!activo) return; activo = false;
+      panel.classList.remove('arrastra'); fondo.style.opacity = ''; panel.style.transform = '';
+      const v = dy / Math.max(1, performance.now() - t0);
+      if (dy > 120 || (v > .5 && dy > 40)) cerrarHoja();
+    };
+    panel.addEventListener('touchend', soltar); panel.addEventListener('touchcancel', soltar);
+  })();
+
+  // pastillas que se eligen (una a la vez); "Otra fecha" no tiene data-v y abre el calendario
+  function pastillas(cont, alElegir) {
+    cont.addEventListener('click', e => {
+      const b = e.target.closest('.pastilla[data-v]'); if (!b || !cont.contains(b)) return;
+      $$('.pastilla', cont).forEach(x => x.classList.toggle('sel', x === b)); vibra(5); alElegir && alElegir(b.dataset.v, b);
+    });
+  }
+
+  // ---------- navegación ----------
+  const ORDEN = ['hoy', 'tareas', 'dinero', 'gente'];
+  let seccion = null, diaVisto = hoyIso();
+  const VISTAS = { hoy: vHoy, tareas: vTareas, dinero: vDinero, gente: vGente, ajustes: vAjustes };
+  function ir(s, anim = true) {
+    if (!VISTAS[s]) s = 'hoy';
+    olvidarCalculos();
+    const antes = seccion, cambia = s !== antes, y = cambia ? 0 : scrollY; // leer o mover el scroll obliga a medir la página: solo cuando hace falta
+    seccion = s; animar = anim; diaVisto = hoyIso(); vista.onclick = null;
+    $$('.barra [data-ir]').forEach(b => { const on = b.dataset.ir === s; b.classList.toggle('activo', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    moverPunto(cambia && antes !== null);
+    VISTAS[s]();
+    // el contenido es nuevo cada vez, así que sus animaciones empiezan solas: no hace falta forzar un reflow
+    const a = ORDEN.indexOf(antes), b = ORDEN.indexOf(s);
+    vista.className = !anim ? 'quieta' : cambia && a >= 0 && b >= 0 ? `entra ${b > a ? 'der' : 'izq'}` : 'entra';
+    contar();
+    if (cambia) { if (antes !== null) scrollTo(0, 0); historial(); } else if (y) scrollTo(0, y);
+  }
+  const refrescar = () => { if (seccion) ir(seccion, false); };
+  const enSeccion = (s, f) => { if (seccion === s && !bloqueada) f(); };
+  // el punto rojo de la barra se desliza a la sección activa (la columna se calcula con CSS, sin medir nada)
+  const COLUMNA = { hoy: 0, tareas: 1, dinero: 3, gente: 4 };
+  function moverPunto(deslizar) {
+    const p = $('.barra-punto'), i = COLUMNA[seccion];
+    if (i === undefined) { p.style.opacity = '0'; return; }
+    p.style.setProperty('--i', i); p.style.opacity = '1';
+    if (deslizar && !menosMov) { p.classList.remove('estira'); requestAnimationFrame(() => p.classList.add('estira')); }
+    if (!p.classList.contains('listo')) requestAnimationFrame(() => requestAnimationFrame(() => p.classList.add('listo')));
+  }
+  // La barra de abajo se esconde solo si el teclado está abierto: la pantalla se encogió Y estás escribiendo en un campo.
+  // (Así no se esconde si usas la app en pantalla dividida.)
+  let altoMax = 0, tAlto = 0;
+  const escribiendo = () => { const a = document.activeElement; return !!a && (a.tagName === 'TEXTAREA' || a.isContentEditable || (a.tagName === 'INPUT' && !/^(button|checkbox|radio|file|date|time|range|submit)$/.test(a.type))); };
+  const revisarTeclado = () => { altoMax = Math.max(altoMax, innerHeight); document.documentElement.classList.toggle('teclado-abierto', escribiendo() && innerHeight < altoMax * .78); };
+  addEventListener('resize', () => { clearTimeout(tAlto); tAlto = setTimeout(revisarTeclado, 90); });
+  document.addEventListener('focusout', () => setTimeout(revisarTeclado, 120));
+  addEventListener('load', () => { altoMax = innerHeight; }, { once: true });
+  $$('.barra [data-ir]').forEach(b => b.onclick = () => {
+    if (b.dataset.ir === seccion) { scrollTo({ top: 0, behavior: menosMov ? 'auto' : 'smooth' }); return; }
+    vibra(6); ir(b.dataset.ir);
+  });
+  $('#btn-mas').onclick = () => { vibra(8); abrirHoja(`<h3>¿Qué anotas?</h3><div class="opciones-mas entra">
+      <button data-n="salida"><span class="dot rojo">−$</span>Gasto</button><button data-n="entrada"><span class="dot">+$</span>Entrada</button>
+      <button data-n="tarea"><span class="dot">✓</span>Tarea</button><button data-n="pendiente"><span class="dot">○</span>Pendiente</button>
+      <button data-n="deuda"><span class="dot">⇄</span>Préstamo o deuda</button><button data-n="cumple"><span class="dot">*</span>Cumpleaños</button>
+      <button data-n="calif"><span class="dot">10</span>Calificación</button><button data-n="estudiar"><span class="dot">25</span>Estudiar</button></div>`,
+    c => c.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; cerrarHoja(); setTimeout(() => nuevo(b.dataset.n), 340); })); };
+  function nuevo(que) {
+    if (que === 'salida' || que === 'entrada') hojaMov({ tipo: que });
+    else if (que === 'tarea') { tLista = 'prepa'; if (seccion === 'tareas') refrescar(); else ir('tareas'); setTimeout(() => { const t = $('#t-texto'); if (t) { t.focus(); t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, 140); }
+    else if (que === 'cumple') hojaPersona();
+    else if (que === 'deuda') hojaDeuda();
+    else if (que === 'calif') hojaCalif(null, materiaSugerida());
+    else if (que === 'estudiar') { if (D.ajustes.temporizador) abrirEnfoque(); else empezarEnfoque(D.ajustes.enfoqueMin, materiaSugerida(), false); }
+    else if (que === 'pendiente') { tLista = 'personal'; if (seccion === 'tareas') refrescar(); else ir('tareas'); setTimeout(() => { const t = $('#pe-texto'); if (t) { t.focus(); t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, 140); }
+  }
+  // ojo para tapar o mostrar las cantidades de dinero
+  const botonOjo = () => `<button class="icono-btn" id="ojo" aria-label="${D.ajustes.oculto ? 'Mostrar cantidades' : 'Ocultar cantidades'}" aria-pressed="${D.ajustes.oculto}">${D.ajustes.oculto ? ICO.ojoNo : ICO.ojo}</button>`;
+  function conectarOjo() { const b = $('#ojo'); if (b) b.onclick = () => { D.ajustes.oculto = !D.ajustes.oculto; guardar(); vibra(8); ultimos.clear(); refrescar(); aviso(D.ajustes.oculto ? 'Cantidades ocultas.' : 'Cantidades visibles.'); }; }
+  const aplicarLetra = () => { document.documentElement.dataset.letra = D.ajustes.letra; };

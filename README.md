@@ -1,12 +1,18 @@
 # Punto
 
-App personal para el celular: tareas de la prepa, dinero (entradas, salidas y metas de ahorro) y cumpleaños.
-Funciona sin internet y todo se guarda solo en el celular. Se instala desde Chrome con "Instalar app".
+App personal para el celular: tareas de la prepa, horario, calificaciones, tiempo de estudio, dinero (cuentas, deudas,
+presupuesto, gastos fijos y metas), pendientes y cumpleaños. Funciona sin internet y todo se guarda solo en el celular.
+Se instala desde Chrome con "Instalar app".
 
 ## Cómo está hecha
 
-- `src/index.html`, `src/app.css`, `src/app.js`: el código que se edita.
-- `src/sw.js`: el modo sin internet.
+- `src/js/`: el código, dividido por tema. El número del nombre es el orden en que se junta:
+  - `00-base` fechas y formatos · `01-datos` datos, guardado y cálculos de saldos · `02-efectos` avisos, vibración y animaciones
+  - `03-navegacion` secciones, hojas de abajo y botón de atrás · `04-compartir` WhatsApp, Google Calendar, CSV y "Compartir a Punto"
+  - `05-gestos` onda de puntos y deslizar tareas · `10-hoy` · `20-tareas` · `21-pendientes` · `22-horario` · `23-calificaciones`
+  - `24-estudio` temporizador · `30-dinero` · `31-deudas` · `32-movimientos` · `33-presupuesto` · `34-fijos` · `40-cumples`
+  - `50-ajustes` ajustes y respaldo · `60-candado` PIN y huella · `90-arranque` arranque y versión nueva
+- `src/app.css`: el estilo. `src/index.html`: la página base. `src/sw.js`: el modo sin internet.
 - `fuentes/doto-punto.woff2`: la fuente de puntos (Doto, licencia OFL en `fuentes/OFL-doto.txt`), recortada a los caracteres que usa la app.
 
 ## Cómo se publica un cambio
@@ -16,6 +22,17 @@ npm install        # solo la primera vez
 npm run build      # arma index.html y sw.js
 ```
 
-`npm run build` junta el estilo, el código y la fuente en un solo `index.html` minificado (así abre en una sola lectura)
-y le pone a `sw.js` una versión nueva sacada del contenido. Al subir esos dos archivos a `main`, GitHub Pages publica
-y la app del celular muestra "Hay una versión nueva de Punto" con el botón Actualizar.
+`npm run build` junta todos los archivos de `src/js/` dentro de una sola función, minifica, mete el estilo y la fuente
+en un solo `index.html` (así abre en una sola lectura) y le pone a `sw.js` una versión nueva sacada del contenido.
+Al subir los cambios a `main`, GitHub Pages publica y la app del celular muestra "Hay una versión nueva de Punto".
+
+## Pruebas
+
+Necesitan Python con Playwright (`pip install playwright` y `playwright install chromium`).
+
+```
+python -m http.server 8077          # en la carpeta del proyecto, en otra terminal
+python pruebas/prueba_v2.py         # diseño, errores corregidos, botón de atrás, PIN, respaldo, sin internet
+python pruebas/prueba_v3.py         # deudas, pendientes, buscar, ocultar cantidades, tamaño del texto
+python pruebas/prueba_v4.py         # horario, calificaciones, estudio, presupuesto, fijos, WhatsApp, Calendar, CSV, gestos
+```

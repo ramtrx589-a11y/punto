@@ -1,13 +1,20 @@
 // Arma la app que se publica: una sola página con el estilo, el código y la fuente de puntos adentro,
 // todo minificado, para que abra en una sola lectura. Uso: npm run build
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { transform } from 'esbuild';
 
 const leer = f => readFileSync(new URL(f, import.meta.url), 'utf8');
 const fuente = readFileSync(new URL('fuentes/doto-punto.woff2', import.meta.url)).toString('base64');
 const css = (await transform(leer('src/app.css').replace('url("fuentes/doto-punto.woff2")', `url(data:font/woff2;base64,${fuente})`), { loader: 'css', minify: true })).code.trim();
-const js = (await transform(leer('src/app.js'), { loader: 'js', minify: true, target: 'es2020' })).code.trim();
+// el código vive en src/js/ dividido por tema; aquí se junta en orden dentro de una sola función (comparten variables)
+const partes = readdirSync(new URL('src/js/', import.meta.url)).filter(f => f.endsWith('.js')).sort();
+const fuenteJs = `// Punto: tareas de la prepa, dinero y cumpleaños. Todo se guarda en este celular, sin servidor.
+(() => {
+'use strict';
+${partes.map(f => `// ===== ${f} =====\n` + leer('src/js/' + f)).join('\n')}
+})();`;
+const js = (await transform(fuenteJs, { loader: 'js', minify: true, target: 'es2020' })).code.trim();
 const html = leer('src/index.html').replace('/*CSS*/', () => css).replace('/*JS*/', () => js.replace(/<\/script/gi, '<\\/script'))
   .replace(/\n\s*/g, '\n');
 writeFileSync(new URL('index.html', import.meta.url), html);
