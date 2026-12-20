@@ -14,7 +14,9 @@ const fuenteJs = `// Punto: tareas de la prepa, dinero y cumpleaños. Todo se gu
 'use strict';
 ${partes.map(f => `// ===== ${f} =====\n` + leer('src/js/' + f)).join('\n')}
 })();`;
-const js = (await transform(fuenteJs, { loader: 'js', minify: true, target: 'es2020' })).code.trim();
+// huella del código para mostrarla en Ajustes (así se sabe qué versión tiene el celular)
+const versionApp = createHash('sha256').update(fuenteJs).update(leer('src/app.css')).digest('hex').slice(0, 7);
+const js = (await transform(fuenteJs.replace('__VERSION_APP__', versionApp), { loader: 'js', minify: true, target: 'es2020' })).code.trim();
 const html = leer('src/index.html').replace('/*CSS*/', () => css).replace('/*JS*/', () => js.replace(/<\/script/gi, '<\\/script'))
   .replace(/\n\s*/g, '\n');
 writeFileSync(new URL('index.html', import.meta.url), html);

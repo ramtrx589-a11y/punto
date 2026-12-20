@@ -36,6 +36,7 @@
             ? `<b>${esc(clase.ahora.materia)}</b>&nbsp;<span data-faltan="${clase.ahora.fin}">faltan ${fmtMin(aMin(clase.ahora.fin) - minutosAhora())}</span>${clase.sigue ? `&nbsp;· luego ${esc(clase.sigue.materia)}` : ''}`
             : `Sigue <b>&nbsp;${esc(clase.sigue.materia)}&nbsp;</b> a las ${horaCorta(clase.sigue.ini)}`}</button>` : ''}
       </header>
+      ${hayNueva ? `<section class="tarjeta nueva-version" role="status"><p><b>Hay una versión nueva de Punto.</b> Se instala sola cuando salgas de la app, o ahora mismo. Tus datos se quedan igual.</p><button class="btn" id="actualizar">Actualizar ahora</button></section>` : ''}
       ${hoyC.map(x => `<section class="tarjeta hoy-cumple"><span class="dot rojo">Cumpleaños</span><b style="font-size:22px">Hoy cumple ${esc(x.p.nombre)}${x.cumple ? ` ${x.cumple} años` : ''}</b>${x.p.ideas ? `<p class="tenue" style="margin:8px 0 0">Ideas: ${esc(x.p.ideas)}</p>` : ''}<button class="btn-chico whats" data-felicitar="${x.p.id}">Felicitar por WhatsApp</button></section>`).join('')}
       <div class="widgets">
         <button class="widget w-tareas" data-va="tareas">
@@ -91,6 +92,7 @@
     $$('[data-felicitar]').forEach(b => b.onclick = () => { const p = D.personas.find(x => x.id === b.dataset.felicitar); if (p) felicitar(p); });
     const bq = $('#bloquear'); if (bq) bq.onclick = () => bloquear(false);
     const rs = $('#respaldar'); if (rs) rs.onclick = respaldar;
+    const ac = $('#actualizar'); if (ac) ac.onclick = () => { vibra(8); ac.disabled = true; ac.textContent = 'Actualizando…'; aplicarNueva(); };
     if (hoyC.length && animar) setTimeout(() => enSeccion('hoy', () => chispas($('.hoy-cumple'), 22)), 500);
   }
   function ritmo(m) {

@@ -4,6 +4,7 @@
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const vista = $('#vista');
   const menosMov = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const VERSION_APP = '__VERSION_APP__'; // build.mjs la cambia por la huella del código (se ve en Ajustes)
 
   // ---------- fechas (siempre en la hora del celular, nunca en UTC) ----------
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

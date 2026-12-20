@@ -663,6 +663,10 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 .est-28 .tocada, .mini-barras .tocada i { outline: 2px solid var(--blanco); outline-offset: 2px; }
 .quieta .heat circle, .quieta .barras rect, .quieta .mini-barras i, .quieta .cr-barra i { animation: none; transition: none; }
 
+/* ---------- versión nueva ---------- */
+.nueva-version { border: 1.5px solid var(--rojo-punto); }
+.nueva-version p { margin: 0 0 12px; }
+
 /* ---------- buscar en todo ---------- */
 .res-b { display: grid; gap: 2px; width: 100%; padding: 12px 0; border: 0; border-top: 1px solid var(--linea); background: none; text-align: left; }
 .grupo-t + .res-b { border-top: 0; }

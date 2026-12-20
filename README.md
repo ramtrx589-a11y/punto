@@ -25,7 +25,8 @@ npm run build      # arma index.html y sw.js
 
 `npm run build` junta todos los archivos de `src/js/` dentro de una sola función, minifica, mete el estilo y la fuente
 en un solo `index.html` (así abre en una sola lectura) y le pone a `sw.js` una versión nueva sacada del contenido.
-Al subir los cambios a `main`, GitHub Pages publica y la app del celular muestra "Hay una versión nueva de Punto".
+Al subir los cambios a `main`, GitHub Pages publica. Desde la versión 5 la app se actualiza sola: al abrirla (también en la
+pantalla del PIN) o al salir de ella si no estás escribiendo; mientras tanto queda una tarjeta en Hoy y el botón en Ajustes.
 
 ## Pruebas
 
@@ -37,6 +38,7 @@ python pruebas/prueba_v2.py         # diseño, errores corregidos, botón de atr
 python pruebas/prueba_v3.py         # deudas, pendientes, buscar, ocultar cantidades, tamaño del texto
 python pruebas/prueba_v4.py         # horario, calificaciones, estudio, presupuesto, fijos, WhatsApp, Calendar, CSV, gestos
 python pruebas/prueba_v5.py http://localhost:8077/ [URL de la v4]   # matriz, transiciones, búsqueda, Resumen, compatibilidad con la v4
+python pruebas/prueba_actualizacion.py   # que una versión nueva sí llegue a la app instalada (con y sin PIN); no necesita servidor
 ```
 
 `prueba_v5.py` usa datos ficticios (`pruebas/datos-demo.mjs`, necesita Node). Si le pasas también la dirección de una copia de la versión 4,

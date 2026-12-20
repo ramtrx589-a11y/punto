@@ -10,14 +10,29 @@
   }
 
   // ---------- versión nueva ----------
-  let regSW = null;
+  // Versión nueva. Antes solo salía un aviso de 6 s que quedaba DEBAJO de la pantalla del PIN y luego no volvía;
+  // la versión nueva se quedaba esperando hasta cerrar la app por completo (en Android casi nunca pasa).
+  // Ahora: (1) al abrir, si ya está descargada, se aplica de inmediato (todavía no escribiste nada);
+  // (2) si llega mientras la usas, queda una tarjeta fija en Hoy y se aplica sola al salir de la app, si no estás editando;
+  // (3) si estaba bloqueada, el aviso sale al quitar el PIN. Tus datos no se tocan: se guardan en cada cambio.
+  let regSW = null, hayNueva = null;
+  const editando = () => hojaAbierta || escribiendo() || (typeof enfoqueAbierto !== 'undefined' && enfoqueAbierto);
+  const aplicarNueva = () => { if (hayNueva) { try { hayNueva.postMessage('actualizar'); } catch (e) { /* ya se aplicó */ } } };
+  function avisarNueva(w) {
+    hayNueva = w;
+    if (bloqueada && !digitosPin && !editando()) return aplicarNueva(); // en la pantalla del PIN, sin escribir nada: no se pierde nada
+    if (!bloqueada) aviso('Hay una versión nueva de Punto.', { texto: 'Actualizar', accion: aplicarNueva });
+    if ((seccion === 'hoy' || seccion === 'ajustes') && !hojaAbierta && !bloqueada) refrescar(); // aparece la tarjeta fija (o el botón "Actualizar" en Ajustes)
+  }
   function registrarSW() {
     const habia = !!navigator.serviceWorker.controller; let recargado = false;
-    const avisar = w => aviso('Hay una versión nueva de Punto.', { texto: 'Actualizar', accion: () => w.postMessage('actualizar') });
     navigator.serviceWorker.register('sw.js').then(reg => {
       regSW = reg;
-      if (reg.waiting && habia) avisar(reg.waiting);
-      reg.addEventListener('updatefound', () => { const w = reg.installing; w && w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) avisar(w); }); });
+      // ojo: esto corre hasta 4 s después de abrir, y para entonces ya puedes estar usando la app: aquí solo se avisa
+      // (aplicar de inmediato lo hace la revisión del arranque, y en la pantalla del PIN lo decide avisarNueva)
+      if (reg.waiting && habia) avisarNueva(reg.waiting);
+      reg.addEventListener('updatefound', () => { const w = reg.installing; w && w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) avisarNueva(w); }); });
+      if (reg.installing) reg.installing.addEventListener('statechange', e => { if (e.target.state === 'installed' && navigator.serviceWorker.controller) avisarNueva(e.target); });
     }).catch(() => {});
     // solo se recarga cuando cambia una versión que ya estaba (la primera instalación no recarga la página)
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia && !recargado) { recargado = true; location.reload(); } });
@@ -55,7 +70,11 @@
     arrancar();
   });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    // revisión inmediata y barata: si una versión nueva ya se descargó la vez pasada, se aplica antes de que toques algo
+    navigator.serviceWorker.getRegistration().then(r => { if (r && r.waiting && navigator.serviceWorker.controller && !editando()) { hayNueva = r.waiting; aplicarNueva(); } }).catch(() => {});
     const r = () => (window.requestIdleCallback || setTimeout)(registrarSW, { timeout: 4000 });
     if (document.readyState === 'complete') r(); else addEventListener('load', r, { once: true });
+    // al salir de la app (pantalla de inicio, otra app): si hay versión nueva y no estás editando, se instala en segundo plano
+    document.addEventListener('visibilitychange', () => { if (document.hidden && hayNueva && !editando()) aplicarNueva(); });
   }
   window.PUNTO = { get datos() { return D; } }; // para revisar desde la consola

@@ -10,8 +10,8 @@
     c.innerHTML = `${matriz()}<h2>${esc(titulo)}</h2><div class="pin-puntos" aria-hidden="true">${'<i></i>'.repeat(4)}</div>
       <div class="teclado">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-n="${n}">${n}</button>`).join('')}<button class="sin" data-h ${huella ? '' : 'style="visibility:hidden"'} aria-label="Usar huella">◉</button><button data-n="0">0</button><button class="sin" data-b aria-label="Borrar">⌫</button></div>
       ${cancelable ? '<button class="btn-chico" data-x>Cancelar</button>' : ''}`;
-    c.hidden = false;
-    const pinta = () => $$('.pin-puntos i', c).forEach((i, k) => i.classList.toggle('on', k < pin.length));
+    c.hidden = false; digitosPin = 0;
+    const pinta = () => { digitosPin = pin.length; $$('.pin-puntos i', c).forEach((i, k) => i.classList.toggle('on', k < pin.length)); };
     c.onclick = async e => {
       const b = e.target.closest('button'); if (!b || ocupado) return;
       if (b.dataset.x !== undefined) { c.hidden = true; c.innerHTML = ''; return; }
@@ -32,13 +32,14 @@
       D.ajustes.pin = { sal, hash: await hashPin(p2, sal) }; guardar(); $('#candado').hidden = true; aviso('PIN puesto.'); refrescar(); return true;
     }, { cancelable: true }); return true; }, { cancelable: true });
   }
-  let bloqueada = false;
+  let bloqueada = false, digitosPin = 0; // dígitos escritos en el candado (para no interrumpir a media clave)
   function bloquear(pedirHuella = true) {
     if (!D.ajustes.pin) return; bloqueada = true; cerrarHoja();
     tecladoPin('Escribe tu PIN', async p => { if (await hashPin(p, D.ajustes.pin.sal) === D.ajustes.pin.hash) { desbloquear(); return true; } return false; }, { huella: !!D.ajustes.huella });
     if (D.ajustes.huella && pedirHuella) usarHuella().then(ok => ok && bloqueada && desbloquear());
   }
-  function desbloquear() { if (!bloqueada) return; bloqueada = false; vibra(10); const c = $('#candado'); c.hidden = true; c.innerHTML = ''; ir(seccion || 'hoy'); historial(); revisarAtajo(); }
+  function desbloquear() { if (!bloqueada) return; bloqueada = false; vibra(10); const c = $('#candado'); c.hidden = true; c.innerHTML = '';
+    if (hayNueva) setTimeout(() => aviso('Hay una versión nueva de Punto.', { texto: 'Actualizar', accion: aplicarNueva }), 600); ir(seccion || 'hoy'); historial(); revisarAtajo(); }
   async function activarHuella() {
     try {
       if (!window.PublicKeyCredential || !(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())) return aviso('Este celular no permite usar la huella aquí.');
