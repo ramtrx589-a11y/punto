@@ -4,7 +4,8 @@
   const PESTANAS = [['prepa', 'Prepa'], ['personal', 'Personal'], ['horario', 'Horario'], ['calif', 'Calificaciones']];
   const segmento = () => { const n = D.pendientes.filter(x => !x.hecha).length;
     return `<div class="pastillas desliza segmento-pills" id="t-lista" role="tablist">${PESTANAS.map(([v, t]) => `<button class="pastilla ${tLista === v ? 'sel' : ''}" role="tab" data-v="${v}" aria-selected="${tLista === v}">${t}${v === 'personal' && n ? ` · ${n}` : ''}</button>`).join('')}</div>`; };
-  function conectarSegmento() { $('#t-lista').onclick = e => { const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === tLista) return; vibra(5); tLista = b.dataset.v; ir('tareas', true); }; }
+  function conectarSegmento() { $('#t-lista').onclick = e => { const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === tLista) return; vibra(5);
+    const orden = PESTANAS.map(x => x[0]), dir = orden.indexOf(b.dataset.v) > orden.indexOf(tLista) ? 'der' : 'izq'; tLista = b.dataset.v; ir('tareas', true, dir); }; }
   function vTareas() {
     if (tLista === 'personal') return vPersonal();
     if (tLista === 'horario') return vHorario();

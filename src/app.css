@@ -510,6 +510,9 @@ html[data-vt="izq"]::view-transition-old(root) { animation-name: vt-sale-der; }
 html[data-vt="izq"]::view-transition-new(root) { animation-name: vt-entra-izq; }
 html[data-vt="centro"]::view-transition-old(root) { animation-name: vt-desvanece; }
 html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
+/* la pestaña elegida viaja de su lugar viejo al nuevo (Prepa → Horario) */
+.segmento-pills .pastilla.sel { view-transition-name: pestana; }
+::view-transition-group(pestana) { animation-duration: .38s; animation-timing-function: cubic-bezier(.2, .9, .2, 1); z-index: 2; }
 ::view-transition-old(barra) { display: none; }
 ::view-transition-new(barra) { animation: none; }
 @keyframes vt-sale-izq { to { opacity: 0; transform: translateX(-24px); } }

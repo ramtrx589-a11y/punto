@@ -64,6 +64,13 @@ async def main():
         partes = await pg.evaluate("[...document.querySelectorAll('.cuenta-parte')].map(i => Number(getComputedStyle(i).getPropertyValue('--p')))")
         ok('cada cuenta muestra su parte del total (suman 100% si no hay negativas)', abs(sum(partes) - 1) < 0.01, str(partes))
 
+        # ---------- pestañas de Tareas con transición hacia el lado de la pestaña ----------
+        await pg.click('.barra [data-ir=tareas]'); await espera(600)
+        await pg.click('#t-lista [data-v=horario]'); await pg.wait_for_timeout(60); d1 = await pg.evaluate("document.documentElement.dataset.vt || ''"); await espera(600)
+        await pg.click('#t-lista [data-v=prepa]'); await pg.wait_for_timeout(60); d2 = await pg.evaluate("document.documentElement.dataset.vt || ''"); await espera(600)
+        ok('Prepa → Horario entra por la derecha y Horario → Prepa por la izquierda', (not vt) or (d1 == 'der' and d2 == 'izq'), f'{d1} {d2}')
+        await pg.click('.barra [data-ir=dinero]'); await espera(700)
+
         # ---------- hoja: botón de cerrar, foco de regreso y profundidad ----------
         await pg.focus('#btn-mas'); await pg.keyboard.press('Enter'); await espera(600)
         ok('la hoja abre y el fondo se aleja', await pg.locator('#hoja.abierta').count() == 1 and 'scale' in await pg.evaluate("getComputedStyle(document.querySelector('#vista')).transform !== 'none' ? 'scale' : ''"))

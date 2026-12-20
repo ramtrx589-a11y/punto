@@ -85,12 +85,13 @@
   let seccion = null, diaVisto = hoyIso();
   const VISTAS = { hoy: vHoy, tareas: vTareas, dinero: vDinero, gente: vGente, ajustes: vAjustes, resumen: vResumen };
   const conVT = typeof document.startViewTransition === 'function';
-  function ir(s, anim = true) {
+  // dirPestana: al cambiar de pestaña dentro de una sección (Prepa → Horario) también hay transición, hacia ese lado
+  function ir(s, anim = true, dirPestana = '') {
     if (!VISTAS[s]) s = 'hoy';
     olvidarCalculos();
     const antes = seccion, cambia = s !== antes, y = cambia ? 0 : scrollY; // leer o mover el scroll obliga a medir la página: solo cuando hace falta
-    const a = ORDEN.indexOf(antes), b = ORDEN.indexOf(s), dir = cambia && a >= 0 && b >= 0 ? (b > a ? 'der' : 'izq') : '';
-    const usaVT = conVT && anim && cambia && antes !== null && !menosMov && !document.hidden;
+    const a = ORDEN.indexOf(antes), b = ORDEN.indexOf(s), dir = dirPestana || (cambia && a >= 0 && b >= 0 ? (b > a ? 'der' : 'izq') : '');
+    const usaVT = conVT && anim && (cambia || !!dirPestana) && antes !== null && !menosMov && !document.hidden;
     const pintar = () => {
       seccion = s; animar = anim; diaVisto = hoyIso(); vista.onclick = null;
       $$('.barra [data-ir]').forEach(x => { const on = x.dataset.ir === s; x.classList.toggle('activo', on); if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });

@@ -36,7 +36,7 @@
         <div class="ajuste"><div>Cargar un respaldo<small>Reemplaza lo que hay en la app</small></div><label class="btn-chico" style="cursor:pointer">Elegir archivo<input type="file" id="cargar" accept="application/json,.json" hidden></label></div>
       </section>
       <section class="tarjeta"><h2>Borrar</h2><button class="btn peligro" id="borrar-todo">Borrar todos los datos</button></section>
-      <p class="tenue" style="text-align:center;font-size:13px">Punto · versión 4</p>`;
+      <p class="tenue" style="text-align:center;font-size:13px">Punto · versión 5</p>`;
     $('#volver').onclick = () => ir('hoy');
     $('#pin').onclick = () => { if (a.pin) { a.pin = null; a.huella = null; guardar(); aviso('PIN quitado.'); refrescar(); } else ponerPin(); };
     if ($('#huella')) $('#huella').onclick = () => { if (a.huella) { a.huella = null; guardar(); refrescar(); } else activarHuella(); };
