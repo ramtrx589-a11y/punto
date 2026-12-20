@@ -18,10 +18,13 @@
   });
 
   // ---------- hoja de abajo ----------
-  let hojaAbierta = false, tCierre = 0;
+  let hojaAbierta = false, tCierre = 0, abridor = null;
   const hoja = $('#hoja'), panel = $('.hoja-panel'), fondo = $('.hoja-fondo');
   function abrirHoja(html, montar) {
     clearTimeout(tCierre);
+    // el contenido de atrás se aleja desde el centro de lo que se está viendo (no desde arriba de la página)
+    document.documentElement.style.setProperty('--hoja-y', `${Math.round(scrollY + innerHeight * .42)}px`);
+    if (!hojaAbierta && document.activeElement && document.activeElement !== document.body && !panel.contains(document.activeElement)) abridor = document.activeElement;
     $('#hoja-cuerpo').innerHTML = html; hoja.hidden = false; panel.scrollTop = 0; panel.style.transform = '';
     hojaAbierta = true; document.documentElement.classList.add('con-hoja');
     requestAnimationFrame(() => requestAnimationFrame(() => { if (hojaAbierta) hoja.classList.add('abierta'); }));
@@ -33,6 +36,9 @@
     if (!hojaAbierta) return;
     hojaAbierta = false; hoja.classList.remove('abierta'); document.documentElement.classList.remove('con-hoja');
     if (panel.contains(document.activeElement)) document.activeElement.blur();
+    // el foco regresa al botón que abrió la hoja (si sigue en la pantalla), para no perder el lugar con teclado o lector
+    const volver = abridor; abridor = null;
+    if (volver && volver.isConnected && !volver.closest('[hidden]')) try { volver.focus({ preventScroll: true }); } catch (e) { /* sin foco */ }
     tCierre = setTimeout(() => { hoja.hidden = true; $('#hoja-cuerpo').innerHTML = ''; }, 380);
     historial();
   }
@@ -77,20 +83,43 @@
   // ---------- navegación ----------
   const ORDEN = ['hoy', 'tareas', 'dinero', 'gente'];
   let seccion = null, diaVisto = hoyIso();
-  const VISTAS = { hoy: vHoy, tareas: vTareas, dinero: vDinero, gente: vGente, ajustes: vAjustes };
+  const VISTAS = { hoy: vHoy, tareas: vTareas, dinero: vDinero, gente: vGente, ajustes: vAjustes, resumen: vResumen };
+  const conVT = typeof document.startViewTransition === 'function';
   function ir(s, anim = true) {
     if (!VISTAS[s]) s = 'hoy';
     olvidarCalculos();
     const antes = seccion, cambia = s !== antes, y = cambia ? 0 : scrollY; // leer o mover el scroll obliga a medir la página: solo cuando hace falta
-    seccion = s; animar = anim; diaVisto = hoyIso(); vista.onclick = null;
-    $$('.barra [data-ir]').forEach(b => { const on = b.dataset.ir === s; b.classList.toggle('activo', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    moverPunto(cambia && antes !== null);
-    VISTAS[s]();
-    // el contenido es nuevo cada vez, así que sus animaciones empiezan solas: no hace falta forzar un reflow
-    const a = ORDEN.indexOf(antes), b = ORDEN.indexOf(s);
-    vista.className = !anim ? 'quieta' : cambia && a >= 0 && b >= 0 ? `entra ${b > a ? 'der' : 'izq'}` : 'entra';
-    contar();
-    if (cambia) { if (antes !== null) scrollTo(0, 0); historial(); } else if (y) scrollTo(0, y);
+    const a = ORDEN.indexOf(antes), b = ORDEN.indexOf(s), dir = cambia && a >= 0 && b >= 0 ? (b > a ? 'der' : 'izq') : '';
+    const usaVT = conVT && anim && cambia && antes !== null && !menosMov && !document.hidden;
+    const pintar = () => {
+      seccion = s; animar = anim; diaVisto = hoyIso(); vista.onclick = null;
+      $$('.barra [data-ir]').forEach(x => { const on = x.dataset.ir === s; x.classList.toggle('activo', on); if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
+      moverPunto(cambia && antes !== null);
+      VISTAS[s]();
+      // el contenido es nuevo cada vez, así que sus animaciones empiezan solas: no hace falta forzar un reflow
+      // "vt": la entrada ya la hizo la transición de vista; sin esa marca, la animación CSS de respaldo se repetiría al terminar
+      vista.className = (!anim ? 'quieta' : dir ? `entra ${dir}` : 'entra') + (usaVT ? ' vt' : '');
+      contar(); montarTitulo();
+      if (cambia) { if (antes !== null) scrollTo(0, 0); historial(); } else if (y) scrollTo(0, y);
+    };
+    // Cambio de sección: la página vieja sale y la nueva entra hacia el lado de la barra (View Transitions).
+    // Sin soporte, con "reducir movimiento" o al refrescar la misma sección, se dibuja directo.
+    if (usaVT) {
+      const raiz = document.documentElement; raiz.dataset.vt = dir || 'centro';
+      const t = document.startViewTransition(pintar), fin = () => { if (raiz.dataset.vt) delete raiz.dataset.vt; };
+      t.ready.catch(() => {}); t.updateCallbackDone.catch(() => {}); t.finished.then(fin, fin);
+    } else pintar();
+  }
+  // al bajar, el título grande se va y queda uno chico arriba (para no perder dónde estás)
+  let obsTitulo = null;
+  function montarTitulo() {
+    const t = $('#titulo-fijo'), ref = $('.cab h1', vista) || $('.portada', vista);
+    if (obsTitulo) { obsTitulo.disconnect(); obsTitulo = null; }
+    document.documentElement.classList.remove('con-titulo');
+    if (!t || !ref || !('IntersectionObserver' in window)) return;
+    t.textContent = seccion === 'hoy' ? 'Hoy' : ref.textContent.trim();
+    obsTitulo = new IntersectionObserver(([e]) => document.documentElement.classList.toggle('con-titulo', !e.isIntersecting && e.boundingClientRect.top < 0));
+    obsTitulo.observe(ref);
   }
   const refrescar = () => { if (seccion) ir(seccion, false); };
   const enSeccion = (s, f) => { if (seccion === s && !bloqueada) f(); };

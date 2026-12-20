@@ -52,7 +52,7 @@
       <div class="cab"><div><h1>Horario</h1><p>${D.horario.length ? `${D.horario.length} ${D.horario.length === 1 ? 'clase' : 'clases'} · ${fmtMin(totalMin)} a la semana` : 'Tus clases de la semana'}</p></div><button class="btn-chico" id="h-nueva">Agregar</button></div>
       ${segmento()}
       ${ahora || sigue ? tarjetaClase(ahora, sigue) : ''}
-      <div class="pastillas dias-h" id="h-dias" role="tablist">${[1, 2, 3, 4, 5, 6].map(d => `<button class="pastilla ${d === hDia ? 'sel' : ''} ${diasCon.has(d) ? 'con' : ''}" data-v="${d}" role="tab" aria-selected="${d === hDia}" aria-label="${DIAS_L[d]}">${DIAS_L[d].slice(0, 3)}</button>`).join('')}</div>
+      <div class="pastillas dias-h" id="h-dias" role="tablist">${[1, 2, 3, 4, 5, 6].map(d => `<button class="pastilla ${d === hDia ? 'sel' : ''} ${diasCon.has(d) ? 'con' : ''}" data-v="${d}" role="tab" aria-selected="${d === hDia}">${DIAS_L[d].slice(0, 3)}<span class="sr-only">${DIAS_L[d].slice(3)}</span></button>`).join('')}</div>
       <section class="tarjeta"><h2>${DIAS_L[hDia]}${hDia === hoyDia ? ' (hoy)' : ''} <span>${lista.length ? `${lista.length} ${lista.length === 1 ? 'clase' : 'clases'}` : ''}</span></h2>
         ${lista.length ? `<div class="linea-h">${lista.map(c => filaClase(c, hDia === hoyDia ? minutosAhora() : null)).join('')}</div>`
           : vacioGlifo('horario', D.horario.length ? `No tienes clases el ${DIAS_L[hDia].toLowerCase()}.` : 'Agrega tus clases. En Hoy verás qué toca ahorita y qué sigue, y al anotar una tarea se elige sola la materia de la clase.')}
@@ -70,7 +70,7 @@
     abrirHoja(`<h3>${editando ? 'Editar clase' : 'Nueva clase'}</h3>
       <span class="etq">Materia</span><div class="pastillas" id="c-mat">${D.ajustes.materias.map(m => `<button class="pastilla ${m === mat ? 'sel' : ''}" data-v="${esc(m)}">${esc(m)}</button>`).join('')}</div>
       <span class="etq">${editando ? 'Día' : 'Días (puedes elegir varios)'}</span>
-      <div class="pastillas" id="c-dias">${[1, 2, 3, 4, 5, 6].map(d => `<button class="pastilla ${dias.has(d) ? 'sel' : ''}" data-d="${d}" aria-pressed="${dias.has(d)}" aria-label="${DIAS_L[d]}">${DIAS_L[d].slice(0, 3)}</button>`).join('')}</div>
+      <div class="pastillas" id="c-dias">${[1, 2, 3, 4, 5, 6].map(d => `<button class="pastilla ${dias.has(d) ? 'sel' : ''}" data-d="${d}" aria-pressed="${dias.has(d)}">${DIAS_L[d].slice(0, 3)}<span class="sr-only">${DIAS_L[d].slice(3)}</span></button>`).join('')}</div>
       <div class="dos" style="grid-template-columns:1fr 1fr"><div><span class="etq">Empieza</span><input class="campo" type="time" id="c-ini" value="${ini0}"></div>
         <div><span class="etq">Termina</span><input class="campo" type="time" id="c-fin" value="${fin0}"></div></div>
       <span class="etq">Salón o maestro (opcional)</span><input class="campo" id="c-salon" maxlength="30" value="${esc(c ? c.salon : '')}" placeholder="Ej. Aula 12" autocomplete="off">

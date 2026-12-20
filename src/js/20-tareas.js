@@ -82,7 +82,7 @@
         b.classList.toggle('on', t.hecha);
         if (t.hecha) {
           vibra([10, 30, 16]); chispas(b, 16);
-          setTimeout(() => fila.classList.add('sale'), 380); setTimeout(() => enSeccion('tareas', refrescar), 720);
+          setTimeout(() => fila.classList.add('sale'), 380); setTimeout(() => enSeccion('tareas', () => reacomodar(refrescar)), 720);
           aviso('¡Entregada!', { texto: 'Deshacer', accion: () => { t.hecha = false; t.hechaEn = null; guardar(); refrescar(); } });
         } else { vibra(6); setTimeout(() => enSeccion('tareas', refrescar), 200); }
       } else if (e.target.closest('.mas-op')) hojaTarea(t);

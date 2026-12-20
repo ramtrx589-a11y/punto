@@ -43,7 +43,7 @@
       if (b) {
         if (b.disabled) return; b.disabled = true;
         x.hecha = !x.hecha; x.hechaEn = x.hecha ? hoyIso() : null; guardar(); b.classList.toggle('on', x.hecha);
-        if (x.hecha) { vibra([10, 30, 16]); chispas(b, 16); setTimeout(() => fila.classList.add('sale'), 380); setTimeout(() => enSeccion('tareas', refrescar), 720);
+        if (x.hecha) { vibra([10, 30, 16]); chispas(b, 16); setTimeout(() => fila.classList.add('sale'), 380); setTimeout(() => enSeccion('tareas', () => reacomodar(refrescar)), 720);
           aviso('¡Hecho!', { texto: 'Deshacer', accion: () => { x.hecha = false; x.hechaEn = null; guardar(); refrescar(); } }); }
         else { vibra(6); setTimeout(() => enSeccion('tareas', refrescar), 200); }
       } else if (e.target.closest('.mas-op')) hojaPend(x);

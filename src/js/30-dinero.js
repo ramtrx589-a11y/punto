@@ -7,7 +7,7 @@
     return `<div class="grafica" role="group" aria-label="Lo que gastaste en los últimos 6 meses">${meses.map((m, c) => {
       const lleno = tot[c] > 0 ? Math.max(1, Math.round(N * tot[c] / max)) : 0, sel = m.getFullYear() === mesVer.getFullYear() && m.getMonth() === mesVer.getMonth();
       let pts = ''; for (let r = 0; r < N; r++) for (let q = 0; q < 2; q++) pts += N - r <= lleno ? `<i class="on" style="--k:${N - 1 - r};--c:${c}"></i>` : '<i></i>';
-      return `<button class="col ${c === 5 ? 'actual' : ''} ${sel ? 'sel' : ''}" data-mes="${iso(m)}" aria-label="${MESES[m.getMonth()]}: gastaste ${pesos(tot[c])}" aria-pressed="${sel}"><span class="pts" aria-hidden="true">${pts}</span><span>${MESES[m.getMonth()].slice(0, 3)}</span></button>`;
+      return `<button class="col ${c === 5 ? 'actual' : ''} ${sel ? 'sel' : ''}" data-mes="${iso(m)}" aria-pressed="${sel}"><span class="pts" aria-hidden="true">${pts}</span><span>${MESES[m.getMonth()].slice(0, 3)}<span class="sr-only">${MESES[m.getMonth()].slice(3)}: gastaste ${pesos(tot[c])}</span></span></button>`;
     }).join('')}</div>`;
   }
   function vDinero() {
@@ -20,9 +20,9 @@
     const esteMes = mesVer.getFullYear() === h.getFullYear() && mesVer.getMonth() === h.getMonth(), total = totalCuentas(), apartado = totalMetas();
     vista.innerHTML = `
       <div class="cab"><div><h1>Tu dinero</h1><p>Lo que tienes entre todas tus cuentas</p></div><div class="cab-btns"><button class="icono-btn" id="buscar" aria-label="Buscar movimientos">${ICO.lupa}</button>${botonOjo()}</div></div>
-      <section class="tarjeta"><div class="dot saldo-total" data-cuenta="${total}" data-fmt="pesos" data-clave="total">${pesos(total)}</div>
+      <section class="tarjeta saldo-c"><div class="saldo-fila"><div class="dot saldo-total" data-cuenta="${total}" data-fmt="pesos" data-clave="total">${pesos(total)}</div>${D.ajustes.oculto ? '' : lineaPuntos(saldoPorDia(30).map(x => x.v), { w: 120, h: 44, clase: 'w-linea', etiqueta: 'Tu saldo en los últimos 30 días' })}</div>
         ${apartado ? `<p class="tenue" style="margin:4px 0 0">Además, ${pesos(apartado)} apartados en tus metas</p>` : ''}
-        <div class="cuentas" style="margin-top:16px">${D.cuentas.map(c => `<div class="cuenta"><span>${esc(c.nombre)}</span><b>${pesos(saldo(c.id))}</b></div>`).join('')}</div>
+        <div class="cuentas" style="margin-top:16px">${D.cuentas.map(c => { const v = saldo(c.id), parte = total > 0 && v > 0 ? v / total : 0; return `<div class="cuenta"><span>${esc(c.nombre)}</span><b class="${v < 0 ? 'rojo' : ''}">${pesos(v)}</b><i class="cuenta-parte" aria-hidden="true" style="--p:${parte.toFixed(3)}"></i></div>`; }).join('')}</div>
         <div class="tres" style="margin-top:14px"><button class="btn-chico" data-mov="salida"><span class="rojo">−</span> Gasto</button><button class="btn-chico" data-mov="entrada">+ Entrada</button><button class="btn-chico" data-mov="traspaso">⇄ Pasar</button></div>
       </section>
       ${tarjetaPresupuesto()}
@@ -33,6 +33,7 @@
         <div class="resumen"><div><span>Entró</span><b>${pesos(ent)}</b></div><div><span>Salió</span><b class="rojo">${pesos(sal)}</b></div></div>
         ${compararMes(mesVer)}
         ${cats.length ? `<h2>En qué se fue</h2>${cats.map(([c, v], i) => `<div class="cat"><div class="fila"><span>${esc(c)}</span><b>${pesos(v)}</b></div><div class="barrita ${i === 0 ? 'r' : ''}"><i data-ancho="${(100 * v / maxCat).toFixed(1)}%"${animar ? '' : ` style="width:${(100 * v / maxCat).toFixed(1)}%"`}></i></div></div>`).join('')}` : ''}
+        <button class="btn sec btn-resumen" id="ver-resumen">Ver resumen y estadísticas</button>
         <h2 style="margin-top:18px">Movimientos</h2>
         ${delMes.length ? delMes.map(filaMov).join('') : D.movs.length ? `<p class="vacio">Sin movimientos en ${MESES[mesVer.getMonth()]}.</p>` : vacioGlifo('dinero', 'Anota tu primer gasto o entrada con el botón + de abajo.')}
       </section>
@@ -55,6 +56,6 @@
     $$('.mov').forEach(b => b.onclick = () => abrirMovimiento(b.dataset.id));
     $$('[data-deuda]').forEach(b => b.onclick = () => { const x = D.deudas.find(y => y.id === b.dataset.deuda); if (x) hojaVerDeuda(x); });
     $$('[data-nueva-deuda]').forEach(b => b.onclick = () => hojaDeuda(null, b.dataset.nuevaDeuda));
-    $('#buscar').onclick = hojaBuscar; conectarOjo();
+    $('#buscar').onclick = hojaBuscar; $('#ver-resumen').onclick = () => ir('resumen'); conectarOjo();
   }
   const abrirMovimiento = id => { const m = D.movs.find(x => x.id === id); if (!m) return; const x = m.deuda && D.deudas.find(y => y.id === m.deuda); if (x) hojaVerDeuda(x); else hojaMov(m); };

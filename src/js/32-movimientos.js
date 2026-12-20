@@ -68,7 +68,7 @@
           return setTimeout(refrescar, 340);
         }
         const s = saldo(cta); aviso(editando ? 'Cambios guardados.' : `Anotado. En ${nombreCuenta(cta)} quedan ${pesos(s)}.`);
-        if (s < 0) setTimeout(() => aviso(`Ojo: ${nombreCuenta(cta)} quedó en negativo. Revisa el saldo inicial en Ajustes.`), 2800);
+        if (s < 0) avisoLuego(`Ojo: ${nombreCuenta(cta)} quedó en negativo. Revisa el saldo inicial en Ajustes.`, 2800);
         setTimeout(refrescar, 340);
       };
       if (editando) $('#v-borrar', c).onclick = () => {

@@ -1,10 +1,26 @@
   // ---------- avisos, vibración, chispas y números que cuentan ----------
-  let tAviso;
+  let tAviso, nAviso = 0;
   function aviso(txt, boton) {
-    const a = $('#aviso'); a.innerHTML = esc(txt) + (boton ? `<button>${esc(boton.texto)}</button>` : '');
+    nAviso++; const a = $('#aviso'); a.innerHTML = esc(txt) + (boton ? `<button>${esc(boton.texto)}</button>` : '');
     if (boton) a.querySelector('button').onclick = () => { boton.accion(); a.classList.remove('ver'); };
+    // con "Deshacer" una raya se vacía en los 6 s que hay para arrepentirse (se reinicia en cada aviso)
+    a.classList.remove('con-boton'); if (boton) { void a.offsetWidth; a.classList.add('con-boton'); }
     a.classList.add('ver'); clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove('ver'), boton ? 6000 : 2600);
   }
+  // FLIP: anota dónde estaba cada fila, redibuja y desliza cada una de su lugar viejo al nuevo (solo transform).
+  // Así, al entregar o borrar algo, el resto de la lista sube en vez de brincar.
+  function reacomodar(redibujar, sel = '[data-id], [data-pid]') {
+    if (menosMov) return redibujar();
+    const antes = new Map($$(sel, vista).map(el => [el.dataset.id || el.dataset.pid, el.getBoundingClientRect().top]));
+    redibujar();
+    $$(sel, vista).forEach(el => {
+      const t0 = antes.get(el.dataset.id || el.dataset.pid); if (t0 == null) return;
+      const dy = t0 - el.getBoundingClientRect().top; if (Math.abs(dy) < 1 || Math.abs(dy) > innerHeight) return;
+      el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.9,.2,1)' });
+    });
+  }
+  // un aviso que se programa para después (p. ej. "quedó en negativo") no debe tapar uno más nuevo, como un error
+  const avisoLuego = (txt, ms) => { const n = nAviso; setTimeout(() => { if (n === nAviso) aviso(txt); }, ms); };
   const vibra = p => { if (D.ajustes.vibrar !== false && navigator.vibrate) try { navigator.vibrate(p); } catch (e) { /* sin vibrador */ } };
   const error = txt => { vibra([18, 40, 18]); aviso(txt); };
   function chispas(el, n = 14) {

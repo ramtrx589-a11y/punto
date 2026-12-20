@@ -13,16 +13,17 @@
 </head>
 <body>
   <div id="candado" hidden></div>
+  <p id="titulo-fijo" class="titulo-fijo" aria-hidden="true"></p>
   <main id="vista" tabindex="-1"></main>
   <nav class="barra" aria-label="Secciones">
     <i class="barra-punto" aria-hidden="true"></i>
-    <button data-ir="hoy" aria-label="Hoy"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4z"/></svg><span>Hoy</span></button>
-    <button data-ir="tareas" aria-label="Tareas"><svg viewBox="0 0 24 24"><path d="M5 5h14v15H5zM9 10l2 2 4-4M9 16h6"/></svg><span>Tareas</span></button>
+    <button data-ir="hoy"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4z"/></svg><span>Hoy</span></button>
+    <button data-ir="tareas"><svg viewBox="0 0 24 24"><path d="M5 5h14v15H5zM9 10l2 2 4-4M9 16h6"/></svg><span>Tareas</span></button>
     <button class="mas" id="btn-mas" aria-label="Agregar"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button data-ir="dinero" aria-label="Dinero"><svg viewBox="0 0 24 24"><path d="M3 7h18v11H3zM3 11h18M7 15h3"/></svg><span>Dinero</span></button>
-    <button data-ir="gente" aria-label="Cumpleaños"><svg viewBox="0 0 24 24"><path d="M5 20V12h14v8zM4 12h16M12 12v8M12 8c-2-3 2-4 0-6m0 6c2-3-2-4 0-6"/></svg><span>Cumples</span></button>
+    <button data-ir="dinero"><svg viewBox="0 0 24 24"><path d="M3 7h18v11H3zM3 11h18M7 15h3"/></svg><span>Dinero</span></button>
+    <button data-ir="gente"><svg viewBox="0 0 24 24"><path d="M5 20V12h14v8zM4 12h16M12 12v8M12 8c-2-3 2-4 0-6m0 6c2-3-2-4 0-6"/></svg><span>Cumples</span><span class="sr-only"> (cumpleaños)</span></button>
   </nav>
-  <div id="hoja" class="hoja" hidden><div class="hoja-fondo" data-cerrar></div><section class="hoja-panel" role="dialog" aria-modal="true" tabindex="-1"><div class="hoja-agarre" aria-hidden="true"><i></i></div><div id="hoja-cuerpo"></div></section></div>
+  <div id="hoja" class="hoja" hidden><div class="hoja-fondo" data-cerrar></div><section class="hoja-panel" role="dialog" aria-modal="true" tabindex="-1"><div class="hoja-agarre" aria-hidden="true"><i></i></div><button class="hoja-cerrar" data-cerrar aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="hoja-cuerpo"></div></section></div>
   <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
   <script>/*JS*/</script>
 </body>
