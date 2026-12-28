@@ -28,6 +28,13 @@ Se instala desde Chrome con "Instalar app".
 
 Los avisos usan Periodic Background Sync: solo funcionan con Punto instalado desde Chrome, Chrome elige la hora y deja al menos 12 h entre uno y otro.
 
+## Qué pasa al abrir
+
+Para que abra rápido, lo primero que se dibuja es lo que cabe en la pantalla (la matriz y los cuadros), ya visible y con los números completos.
+Las tarjetas de abajo entran justo después de ese primer dibujo (`trasDibujar` en `02-efectos`, `vHoy` en `10-hoy`).
+La matriz se enciende con una sola animación; punto por punto solo al tocarla o al volver a Hoy.
+En Chrome 123 o más nuevo, `sw.js` registra una ruta fija: la página guardada se lee sin despertar antes el modo sin internet.
+
 ## Movimiento
 
 Solo se anima `transform`, `opacity`, `clip-path` y `filter`. Con «reducir movimiento» activado en el celular, todo cambia al instante.
@@ -65,7 +72,7 @@ python pruebas/prueba_v2.py         # diseño, errores corregidos, botón de atr
 python pruebas/prueba_v3.py         # deudas, pendientes, buscar, ocultar cantidades, tamaño del texto
 python pruebas/prueba_v4.py         # horario, calificaciones, estudio, presupuesto, fijos, WhatsApp, Calendar, CSV, gestos
 python pruebas/prueba_v5.py http://localhost:8077/ [URL de la v4]   # matriz, transiciones, búsqueda, Resumen, compatibilidad con la v4
-python pruebas/prueba_v6.py http://localhost:8077/ [URL de la v5]   # copias, calculadora, límites, Moodle, avisos, paneles, compatibilidad con la v5
+python pruebas/prueba_v6.py http://localhost:8077/ [URL de la v5]   # copias, calculadora, límites, Moodle, avisos, paneles, arranque, compatibilidad con la v5
 python pruebas/prueba_actualizacion.py   # que una versión nueva sí llegue a la app instalada (con y sin PIN); no necesita servidor
 ```
 

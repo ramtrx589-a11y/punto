@@ -835,7 +835,18 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 .antes-despues > i { width: 26px; height: 8px; background: radial-gradient(circle, #fff 2px, transparent 2.6px) 0 0 / 9px 8px; animation: pasa .5s .3s steps(3) both; }
 @keyframes pasa { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 
+/* Al abrir la app el contenido se ve desde el primer cuadro: solo se acomoda (transform) y la matriz se enciende desde el centro
+   con una sola animación. Antes eran unas 200 a la vez, una por punto, y todo empezaba transparente. */
+#vista.primera > .widgets { animation: llega .42s var(--sube) both; }
+.primera .gm:not(.tocada) .gm-leds { animation: gm-abre .5s var(--sube) both; }
+.primera .gm:not(.tocada) .gm-leds :is(.on, .a, .r), .primera .w-mes-pts i, .primera .w-barras i { animation: none; }
+.primera .gm:not(.tocada) .gm-leds .p { animation: gm-pulso 2.4s 1.2s ease-in-out infinite; }
+.primera .w-mes-pts { animation: dibuja .5s .1s var(--sube) both; }
+@keyframes llega { from { transform: translateY(16px); } }
+@keyframes gm-abre { from { clip-path: circle(12%); } to { clip-path: circle(72%); } }
+#candado.ya { animation: none; }
+
 @media (prefers-reduced-motion: reduce) {
-  .recien, .recien::before, .matriz .on, .medidor .on, .ritmo, .copias-tira i.on::after, .antes-despues > i { animation: none !important; }
+  #vista.primera > .widgets, .primera .gm-leds, .primera .gm:not(.tocada) .gm-leds .p, .primera .w-mes-pts, .recien, .recien::before, .matriz .on, .medidor .on, .ritmo, .copias-tira i.on::after, .antes-despues > i { animation: none !important; }
   .regla i::after, .ag-marca { transition: none !important; }
 }

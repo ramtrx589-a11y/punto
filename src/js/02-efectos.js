@@ -33,11 +33,14 @@
     }
   }
   // al entrar a una sección los números cuentan desde 0; al refrescarla, desde el valor que ya se veía
-  const ultimos = new Map(); let animar = true;
+  // al abrir la app salen ya completos: lo primero que quieres es leerlos
+  const ultimos = new Map(); let animar = true, primera = false; // primera: es la primera pantalla desde que se abrió la app
+  // corre algo justo después de que el navegador dibujó la pantalla (escondida no dibuja: entonces, de una vez)
+  const trasDibujar = f => (document.hidden ? f() : requestAnimationFrame(() => setTimeout(f, 0)));
   function contar(root = vista) {
     $$('[data-cuenta]', root).forEach(el => {
       const fin = Number(el.dataset.cuenta), clave = el.dataset.clave, fmt = el.dataset.fmt === 'pesos' ? pesos : el.dataset.fmt === 'calif' ? fmtCalif : n => String(Math.round(n));
-      const ini = animar ? 0 : clave && ultimos.has(clave) ? ultimos.get(clave) : fin;
+      const ini = primera ? fin : animar ? 0 : clave && ultimos.has(clave) ? ultimos.get(clave) : fin;
       if (clave) ultimos.set(clave, fin);
       if (menosMov || ini === fin) { el.textContent = fmt(fin); return; }
       el.textContent = fmt(ini);

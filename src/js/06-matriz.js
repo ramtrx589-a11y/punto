@@ -64,7 +64,7 @@
   function conectarMatriz() {
     const b = $('#matriz'); if (!b) return;
     b.onclick = () => {
-      const caras = carasMatriz(); caraMatriz = (caraMatriz + 1) % caras.length; vibra(6);
+      const caras = carasMatriz(); caraMatriz = (caraMatriz + 1) % caras.length; vibra(6); b.classList.add('tocada');
       const c = caras[caraMatriz];
       b.innerHTML = svgMatriz(c); b.setAttribute('aria-label', `Cambiar el dato de la matriz (${caraMatriz + 1} de ${caras.length})`);
       $('#gm-et').textContent = c.et;

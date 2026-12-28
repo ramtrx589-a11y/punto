@@ -38,7 +38,7 @@
     tecladoPin('Escribe tu PIN', async p => { if (await hashPin(p, D.ajustes.pin.sal) === D.ajustes.pin.hash) { desbloquear(); return true; } return false; }, { huella: !!D.ajustes.huella });
     if (D.ajustes.huella && pedirHuella) usarHuella().then(ok => ok && bloqueada && desbloquear());
   }
-  function desbloquear() { if (!bloqueada) return; bloqueada = false; vibra(10); const c = $('#candado'); c.hidden = true; c.innerHTML = '';
+  function desbloquear() { if (!bloqueada) return; bloqueada = false; vibra(10); const c = $('#candado'); c.hidden = true; c.innerHTML = ''; c.classList.remove('ya');
     if (hayNueva) setTimeout(() => aviso('Hay una versión nueva de Punto.', { texto: 'Actualizar', accion: aplicarNueva }), 600); ir(seccion || 'hoy'); historial(); revisarAtajo(); }
   async function activarHuella() {
     try {

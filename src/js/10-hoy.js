@@ -59,7 +59,7 @@
     };
     const porAcabarse = estadoLimites().filter(x => x.pct >= .8), avisoLimites = porAcabarse.length ? `<section class="tarjeta"><h2>Límites por categoría <button data-va="dinero" data-ancla="limites">Ver</button></h2>
       <div class="lim-hoy">${porAcabarse.slice(0, 4).map(x => `<p>${medidor(x.pct)}<span><b>${esc(x.cat)}</b>: ${textoQueda(x)} de ${pesos(x.tope)}</span></p>`).join('')}</div></section>` : '';
-    const listas = {
+    const listas = () => ({
       semana: panelSemana(),
       entregar: pend.length ? `<section class="tarjeta"><h2>Para entregar <button data-va="tareas">Ver todas</button></h2>
         <ul class="mini-lista">${pend.slice(0, 4).map(t => { const n = difDias(hoyS, t.fecha); return `<li><span>${esc(t.materia)}${t.tipo === 'examen' ? ' · <span class="rojo">examen</span>' : ''}<br><span class="tenue">${esc(t.texto)}</span></span><span class="cuando ${n <= 1 ? 'rojo' : ''}">${cuando(t.fecha)}</span></li>`; }).join('')}</ul>
@@ -74,8 +74,8 @@
       pendientes: misPend.length ? `<section class="tarjeta"><h2>Tus pendientes <button data-va="tareas" data-lista="personal">Ver todos</button></h2>
         <ul class="mini-lista">${misPend.slice(0, 3).map(x => `<li><span>${esc(x.texto)}</span><span class="cuando ${x.fecha && x.fecha <= hoyS ? 'rojo' : ''}">${x.fecha ? cuando(x.fecha) : ''}</span></li>`).join('')}</ul>
       </section>` : '',
-    };
-    vista.innerHTML = `
+    });
+    const arriba = `
       <header class="portada">
         <div class="portada-btns"><button class="icono-btn" id="buscar-todo" aria-label="Buscar en Punto">${ICO.lupa}</button>${botonOjo()}${D.ajustes.pin ? `<button class="icono-btn" id="bloquear" aria-label="Bloquear">${ICO.candado}</button>` : ''}<button class="icono-btn" id="a-ajustes" aria-label="Ajustes">${ICO.ajustes}</button></div>
         <h1 class="dia-num sr-only">${h.getDate()}</h1>
@@ -89,19 +89,31 @@
       </header>
       ${hayNueva ? `<section class="tarjeta nueva-version" role="status"><p><b>Hay una versión nueva de Punto.</b> Se instala sola cuando salgas de la app, o ahora mismo. Tus datos se quedan igual.</p><button class="btn" id="actualizar">Actualizar ahora</button></section>` : ''}
       ${hoyC.map(x => `<section class="tarjeta hoy-cumple"><span class="dot rojo">Cumpleaños</span><b style="font-size:22px">Hoy cumple ${esc(x.p.nombre)}${x.cumple ? ` ${x.cumple} años` : ''}</b>${x.p.ideas ? `<p class="tenue" style="margin:8px 0 0">Ideas: ${esc(x.p.ideas)}</p>` : ''}<button class="btn-chico whats" data-felicitar="${x.p.id}">Felicitar por WhatsApp</button></section>`).join('')}
-      <div class="widgets">${armarCuadros(cuadros)}</div>
-      ${armarListas(listas)}
+      <div class="widgets">${armarCuadros(cuadros)}</div>`;
+    const abajo = () => `
+      ${armarListas(listas())}
       ${sinRespaldo ? `<section class="tarjeta recordatorio"><p><b>Haz un respaldo.</b> Tus datos solo viven en este celular. ${D.ajustes.ultimoRespaldo ? `El último fue ${cuando(D.ajustes.ultimoRespaldo)}.` : 'Todavía no haces ninguno.'}</p><button class="btn sec" id="respaldar">Guardar respaldo</button></section>` : ''}
       <div class="pie-hoy"><button class="btn-chico" id="acomodar">Acomodar paneles</button></div>`;
+    // Al abrir la app se dibuja primero lo que cabe en la pantalla (la matriz y los cuadros) y, ya que se ve, las tarjetas de abajo.
+    const este = ++dibujoHoy;
+    if (primera) {
+      vista.innerHTML = arriba;
+      trasDibujar(() => { if (este !== dibujoHoy || seccion !== 'hoy') return; vista.insertAdjacentHTML('beforeend', abajo()); conectarHoy(); contar(); });
+    } else vista.innerHTML = arriba + abajo();
+    conectarHoy();
+    if (hoyC.length && animar) setTimeout(() => enSeccion('hoy', () => chispas($('.hoy-cumple'), 22)), 500);
+  }
+  let dibujoHoy = 0;
+  // se puede llamar dos veces: solo pone la acción de cada botón
+  function conectarHoy() {
     $$('[data-va]').forEach(b => b.onclick = () => { vibra(6); if (b.dataset.va === 'tareas') tLista = b.dataset.lista || 'prepa'; ir(b.dataset.va, true, '', b.classList.contains('widget') ? b : null);
       if (b.dataset.ancla) setTimeout(() => { const a = document.getElementById(b.dataset.ancla); if (a) a.scrollIntoView({ behavior: menosMov ? 'auto' : 'smooth', block: 'start' }); }, 120); });
-    $('#a-ajustes').onclick = () => ir('ajustes'); $('#buscar-todo').onclick = hojaBuscarTodo; conectarOjo(); conectarFijos(); conectarMatriz(); conectarSemana(); $('#acomodar').onclick = hojaPaneles;
+    $('#a-ajustes').onclick = () => ir('ajustes'); $('#buscar-todo').onclick = hojaBuscarTodo; conectarOjo(); conectarFijos(); conectarMatriz(); conectarSemana(); const ap = $('#acomodar'); if (ap) ap.onclick = hojaPaneles;
     const ve = $('#ver-enfoque'); if (ve) ve.onclick = abrirEnfoque;
     $$('[data-felicitar]').forEach(b => b.onclick = () => { const p = D.personas.find(x => x.id === b.dataset.felicitar); if (p) felicitar(p); });
     const bq = $('#bloquear'); if (bq) bq.onclick = () => bloquear(false);
     const rs = $('#respaldar'); if (rs) rs.onclick = respaldar;
     const ac = $('#actualizar'); if (ac) ac.onclick = () => { vibra(8); ac.disabled = true; ac.textContent = 'Actualizando…'; aplicarNueva(); };
-    if (hoyC.length && animar) setTimeout(() => enSeccion('hoy', () => chispas($('.hoy-cumple'), 22)), 500);
   }
   function ritmo(m) {
     const falta = m.objetivo - ahorrado(m.id);

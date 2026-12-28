@@ -1,11 +1,18 @@
 // Guarda la app en el celular para que abra sin internet. VERSION la pone build.mjs con la huella de los archivos,
 // así cada cambio publicado se detecta solo.
-const VERSION = 'punto-0e665fd1e3';
+const VERSION = 'punto-68297f910b';
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest',
   './icons/icono-192.png', './icons/icono-512.png', './icons/icono-maskable-192.png', './icons/icono-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon.png', './icons/atajo-mas.png', './icons/atajo-menos.png', './icons/atajo-check.png', './icons/atajo-reloj.png', './icons/insignia.png'];
 // cache: 'reload' pide los archivos a internet y no a la memoria del navegador, para no guardar una versión vieja
-self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(ARCHIVOS.map(u => new Request(u, { cache: 'reload' }))))); });
+// Rutas fijas (Chrome 123 o más nuevo): al abrir la app, Chrome lee la página guardada sin tener que despertar antes este archivo.
+// Solo para la dirección exacta; los atajos (?nuevo=…) y los navegadores sin esto siguen por el camino de siempre, el de «fetch».
+self.addEventListener('install', e => {
+  if (e.addRoutes) try {
+    e.waitUntil(e.addRoutes({ condition: { urlPattern: { pathname: new URL('./', location).pathname, search: '' }, requestMode: 'navigate' }, source: { cacheName: VERSION } }).catch(() => {}));
+  } catch (x) { /* sin rutas fijas */ }
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(ARCHIVOS.map(u => new Request(u, { cache: 'reload' })))));
+});
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });

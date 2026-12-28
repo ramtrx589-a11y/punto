@@ -41,7 +41,7 @@
   let arrancada = false, claveVista = null;
   function arrancar() {
     if (arrancada) return; arrancada = true; aplicarLetra();
-    if (D.ajustes.pin) bloquear(); else { ir('hoy'); revisarAtajo(); }
+    if (D.ajustes.pin) { $('#candado').classList.add('ya'); bloquear(); } else { ir('hoy'); revisarAtajo(); }
     if (D.ajustes.temporizador) abrirEnfoque(); // si dejaste un rato de estudio corriendo, el reloj sigue ahí
   }
   // cada 20 s: actualiza los "faltan N min", cambia de clase cuando toca y revisa si ya acabó el rato de estudio

@@ -109,13 +109,13 @@
     let llegada = null;
     const pintar = () => {
       if (par) nombrar(par[0], false);
-      seccion = s; animar = anim; diaVisto = hoyIso(); vista.onclick = null;
+      seccion = s; animar = anim; primera = antes === null; diaVisto = hoyIso(); vista.onclick = null;
       $$('.barra [data-ir]').forEach(x => { const on = x.dataset.ir === s; x.classList.toggle('activo', on); if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
       moverPunto(cambia && antes !== null);
       VISTAS[s]();
       // el contenido es nuevo cada vez, así que sus animaciones empiezan solas: no hace falta forzar un reflow
       // "vt": la entrada ya la hizo la transición de vista; sin esa marca, la animación CSS de respaldo se repetiría al terminar
-      vista.className = (!anim ? 'quieta' : dir ? `entra ${dir}` : 'entra') + (usaVT ? ' vt' : '');
+      vista.className = (!anim ? 'quieta' : primera ? 'primera' : dir ? `entra ${dir}` : 'entra') + (usaVT ? ' vt' : '');
       contar(); montarTitulo();
       if (cambia) { if (antes !== null) scrollTo(0, 0); historial(); } else if (y) scrollTo(0, y);
       if (par) { llegada = par[1](); if (aLaVista(llegada)) nombrar(llegada, true); else llegada = null; }

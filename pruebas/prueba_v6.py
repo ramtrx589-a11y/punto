@@ -286,6 +286,30 @@ async def ida_y_vuelta(b):
     ok('v5: y conserva lo nuevo aunque no lo entienda', all(a[k] == c.get(k) for k in ('limites', 'finales', 'moodle')) and a['ajustes']['paneles'] == c['ajustes'].get('paneles') and a['ajustes']['avisos'] == c['ajustes'].get('avisos'))
     ctx, pg, errs = await nuevo(b, d5); ok('v5: de regreso, la v6 abre lo que guardó la v5', await pg.evaluate("PUNTO.datos.limites.Comida") == 600 and await pg.evaluate("PUNTO.datos.finales['Química'].vale") == 40 and await pg.locator('.w-cumple').count() == 0 and not errs); await ctx.close()
 
+# abrir la app: lo de arriba se ve desde el primer cuadro y lo de abajo llega enseguida, completo y funcionando
+async def arranque(b):
+    ESPIA = """(() => { const o = new MutationObserver(() => { const w = document.querySelector('#vista .widgets'); if (!w || window.__p) return; const v = document.querySelector('#vista');
+      window.__p = { tarjetas: v.querySelectorAll('.tarjeta').length, numeros: [...v.querySelectorAll('.widget .dot')].map(x => x.textContent) };
+      requestAnimationFrame(() => { window.__p.opacidad = [v, w, v.querySelector('.gm-leds .on'), v.querySelector('.widget')].map(x => getComputedStyle(x).opacity); window.__p.animaciones = document.getAnimations().length; }); }); o.observe(document, { childList: true, subtree: true }); })()"""
+    ctx = await b.new_context(viewport={'width': 412, 'height': 900}, locale='es-MX', timezone_id='America/Mexico_City', is_mobile=True, has_touch=True)
+    await ctx.add_init_script("if (!localStorage.getItem('punto-datos')) localStorage.setItem('punto-datos', " + json.dumps(DEMO) + ")"); await ctx.add_init_script(ESPIA)
+    pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); await pg.clock.set_fixed_time(f'{DIA}T13:30:00-06:00'); await pg.goto(U); await pg.wait_for_timeout(1300)
+    p = await pg.evaluate('window.__p'); t1 = await pg.evaluate("document.querySelector('#vista').textContent.replace(/\\s+/g, ' ').trim()"); nums = await pg.evaluate("[...document.querySelectorAll('.widget .dot')].map(x => x.textContent)")
+    ok('arranque: primero se dibuja solo lo que cabe arriba', p['tarjetas'] == 0, str(p['tarjetas'])); ok('arranque: nada empieza transparente', set(p['opacidad']) == {'1'}, str(p['opacidad']))
+    ok('arranque: los números salen completos, sin contar desde 0', p['numeros'] == nums, f"{p['numeros']} · {nums}"); ok('arranque: menos de 12 animaciones a la vez (antes unas 200)', p['animaciones'] < 12, str(p['animaciones']))
+    await pg.click('#acomodar'); await pg.wait_for_timeout(500); ok('arranque: los botones de abajo funcionan', await pg.locator('#hoja.abierta').count() == 1); await pg.click('.hoja-cerrar'); await pg.wait_for_timeout(450)
+    await pg.click('[data-dia] >> nth=2'); ok('arranque: también los próximos 7 días', await pg.locator('[data-dia] >> nth=2').get_attribute('aria-selected') == 'true')
+    await pg.click('[data-dia] >> nth=0'); await pg.click('.barra [data-ir=dinero]'); await pg.wait_for_timeout(600); await pg.click('.barra [data-ir=hoy]'); await pg.wait_for_timeout(1500)
+    t2 = await pg.evaluate("document.querySelector('#vista').textContent.replace(/\\s+/g, ' ').trim()"); ok('arranque: queda igual que al volver a Hoy, sin nada repetido ni perdido', t1 == t2 and len(t1) > 400, f'{len(t1)} y {len(t2)} letras')
+    # salir de Hoy antes de que lleguen las tarjetas no las deja en otra sección
+    await pg.evaluate("sessionStorage.setItem('x', '1')"); await pg.add_init_script("if (sessionStorage.getItem('x')) { const o = new MutationObserver(() => { if (document.querySelector('#vista .widgets')) { o.disconnect(); document.querySelector('.barra [data-ir=dinero]').click(); } }); o.observe(document, { childList: true, subtree: true }); }")
+    await pg.reload(); await pg.wait_for_timeout(1300); ok('arranque: si cambias de sección al instante, no se mezclan', await pg.locator('#agenda, #acomodar').count() == 0 and await pg.locator('.barra [data-ir=dinero].activo').count() == 1); ok('arranque: sin errores', not errs, str(errs[:2])); await ctx.close()
+    # la página guardada: ruta fija, sin internet y con los atajos del ícono
+    ctx = await b.new_context(viewport={'width': 412, 'height': 900}, locale='es-MX'); pg = await ctx.new_page(); await pg.goto(U); await pg.wait_for_function('navigator.serviceWorker.controller !== null', timeout=15000); await pg.wait_for_timeout(500); await pg.goto(U)
+    r = await pg.evaluate("(() => { const n = performance.getEntriesByType('navigation')[0]; return [n.workerFinalSourceType || n.workerFinalRouterSource || '', 'workerFinalSourceType' in n || 'workerFinalRouterSource' in n, n.transferSize]; })()")
+    ok('arranque: Chrome lee la página guardada sin despertar el modo sin internet', r[0] == 'cache' or not r[1], str(r)); await ctx.set_offline(True)
+    await pg.goto(U); await pg.wait_for_timeout(700); a = await pg.locator('#matriz').count(); await pg.goto(U + '?nuevo=salida'); await pg.wait_for_timeout(1000); ok('arranque: sin internet abre, y los atajos también', a == 1 and await pg.locator('#hoja.abierta').count() == 1); await ctx.close()
+
 # publica una versión nueva en un servidor aparte y abre la app como en el celular: la primera vez la baja, la segunda ya debe ser la nueva
 async def actualizar(b):
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sitio = tempfile.mkdtemp(prefix='punto-publica-')
@@ -320,7 +344,7 @@ async def actualizar(b):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        pruebas = [copias, calculadora, limites, moodle, avisos, paneles, pantallas, pantallas2, ida_y_vuelta, actualizar]; solo = os.environ.get('SOLO')
+        pruebas = [copias, calculadora, limites, moodle, avisos, paneles, pantallas, pantallas2, ida_y_vuelta, arranque, actualizar]; solo = os.environ.get('SOLO')
         async def segura(f):
             try: await f(b)
             except Exception as e: ok(f'{f.__name__}: la prueba llegó al final', False, repr(e)[:400])
