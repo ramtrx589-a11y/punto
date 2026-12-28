@@ -1,16 +1,17 @@
   // ---------- WhatsApp, Google Calendar, archivos y "Compartir a Punto" ----------
   // WhatsApp: abre el chat que elijas con el mensaje ya escrito (no hace falta guardar números en la app)
-  const abrirWhats = texto => window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank', 'noopener');
+  const abrirWhats = texto => abrirFuera('https://wa.me/?text=' + encodeURIComponent(texto));
   // Google Calendar: abre el evento de todo el día ya lleno; al guardarlo, el calendario te avisa con sus recordatorios
   function abrirCalendario({ titulo, fecha, detalles = '', anual = false }) {
     const ini = fecha.replace(/-/g, ''), fin = iso(masDias(deIso(fecha), 1)).replace(/-/g, '');
     const q = new URLSearchParams({ action: 'TEMPLATE', text: titulo, dates: `${ini}/${fin}`, details: detalles });
     if (anual) q.set('recur', 'RRULE:FREQ=YEARLY');
-    window.open('https://calendar.google.com/calendar/render?' + q.toString(), '_blank', 'noopener');
+    abrirFuera('https://calendar.google.com/calendar/render?' + q.toString());
   }
   // guarda un archivo: en el celular abre "Compartir" (Drive, WhatsApp…); si no se puede, lo descarga
   async function compartirArchivo(nombre, contenido, tipo, titulo) {
     const blob = new Blob([contenido], { type: tipo }), archivo = new File([blob], nombre, { type: tipo });
+    if (NATIVO) return archivoAndroid(nombre, blob, tipo === 'application/json');
     if (navigator.canShare && navigator.canShare({ files: [archivo] })) try { await navigator.share({ files: [archivo], title: titulo || nombre }); return; } catch (e) { if (e.name !== 'NotAllowedError') throw e; } // muy pesado para compartirlo: se descarga
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }

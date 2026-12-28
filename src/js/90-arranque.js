@@ -41,7 +41,7 @@
   let arrancada = false, claveVista = null;
   function arrancar() {
     if (arrancada) return; arrancada = true; aplicarLetra();
-    if (D.ajustes.pin) { $('#candado').classList.add('ya'); bloquear(); } else { ir('hoy'); revisarAtajo(); }
+    if (D.ajustes.pin) { $('#candado').classList.add('ya'); bloquear(); } else { ir('hoy'); revisarAtajo(); revisarEspera(); }
     if (D.ajustes.temporizador) abrirEnfoque(); // si dejaste un rato de estudio corriendo, el reloj sigue ahí
   }
   // cada 20 s: actualiza los "faltan N min", cambia de clase cuando toca y revisa si ya acabó el rato de estudio
@@ -67,7 +67,7 @@
     if (!bd && !desdeLocal) aviso('No se pudo abrir el almacenamiento del celular.');
     // un respaldo con fotos cargado en una versión anterior las dejó entre los datos: se pasan a su lugar
     if (D.fotos) traerFotos(D.fotos).then(n => { if (n >= 0) { delete D.fotos; guardar(); if (n) refrescar(); } });
-    arrancar(); setTimeout(limpiarFotos, 9000); setTimeout(copiaDiaria, 1500); // ya con los datos definitivos; en reposo para no estorbar el arranque
+    arrancar(); darPlan(); setTimeout(limpiarFotos, 9000); setTimeout(copiaDiaria, 1500); // ya con los datos definitivos; en reposo para no estorbar el arranque
   });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     // se escucha desde el principio: si se registraba después, la versión nueva entraba antes y la página seguía siendo la vieja hasta abrirla otra vez.

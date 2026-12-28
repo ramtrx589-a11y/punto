@@ -86,6 +86,10 @@
     const av = objeto(a.avisos), pa = objeto(a.paneles), ids = l => (Array.isArray(l) ? [...new Set(l.map(x => txt(x, 20)).filter(x => /^[a-z]+$/.test(x)))] : []);
     a.avisos = { activo: av.activo === true, examenes: av.examenes !== false, tareas: av.tareas !== false, dinero: av.dinero !== false, cumples: av.cumples !== false, detalle: av.detalle !== false };
     a.paneles = { orden: ids(pa.orden), ocultos: ids(pa.ocultos) };
+    // app de Android: van en una llave nueva y en cada tarea o pendiente; las versiones anteriores las conservan sin usarlas
+    const CUANDO = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/;
+    for (const x of [...d.tareas, ...d.pendientes]) if (x.alarma !== undefined && !(typeof x.alarma === 'string' && CUANDO.test(x.alarma))) delete x.alarma;
+    if (d.alarmas !== undefined) { const al = objeto(d.alarmas), hora = v => (typeof v === 'string' && HORA.test(v) ? v : null); d.alarmas = { activo: al.activo === true, clase: [0, 5, 10, 15, 30].includes(al.clase) ? al.clase : 10, manana: hora(al.manana), noche: hora(al.noche) }; }
     d.v = 1; d.t = num(d.t);
     return d;
   }
@@ -115,7 +119,7 @@
     }));
   }
   function espejo(txt) { try { localStorage.setItem(CLAVE, txt); } catch (e) { try { localStorage.removeItem(CLAVE); } catch (_) { /* sin espacio */ } } }
-  function guardar() { olvidarCalculos(); D.t = Date.now(); const txt = JSON.stringify(D); espejo(txt); escribirBD(JSON.parse(txt)); }
+  function guardar() { olvidarCalculos(); D.t = Date.now(); const txt = JSON.stringify(D); espejo(txt); escribirBD(JSON.parse(txt)); planPronto(); }
 
   // saldos y metas se calculan de los movimientos
   // Saldos, lo apartado en cada meta y lo pagado de cada deuda salen de UNA sola pasada por los movimientos

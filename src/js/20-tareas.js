@@ -74,7 +74,7 @@
     return n;
   }
   const filaTarea = t => `<div class="tarea ${t.hecha ? 'hecha' : ''}${esRecien(t.id)}" data-id="${t.id}"><button class="palomita ${t.hecha ? 'on' : ''}" aria-label="${t.hecha ? 'Marcar como pendiente' : 'Marcar como entregada'}" aria-pressed="${t.hecha}">${PALOMITA}</button>
-    <div><span class="materia">${esc(t.materia)}${t.tipo === 'examen' ? '<span class="marca-examen">examen</span>' : ''}</span><p>${esc(t.texto)}</p>${filaFotos(t)}</div><button class="mas-op" aria-label="Opciones">⋯</button></div>`;
+    <div><span class="materia">${esc(t.materia)}${t.tipo === 'examen' ? '<span class="marca-examen">examen</span>' : ''}</span><p>${esc(t.texto)}</p>${txtAlarma(t)}${filaFotos(t)}</div><button class="mas-op" aria-label="Opciones">⋯</button></div>`;
   function conectarTareas() {
     if ($('.fotos-fila', vista)) pintarMinis(vista);
     vista.onclick = e => {
@@ -98,12 +98,14 @@
     abrirHoja(`<h3>${esc(t.materia)}</h3><p class="tenue" style="margin:0 0 14px">${t.tipo === 'examen' ? 'Examen' : 'Tarea'} para ${cuando(t.fecha)}</p>
       <span class="etq" id="e-texto-q">Qué hay que hacer</span><textarea class="campo" id="e-texto" aria-labelledby="e-texto-q" rows="3" maxlength="300">${esc(t.texto)}</textarea>
       <span class="etq" id="e-fecha-q">Fecha de entrega</span><input class="campo" type="date" id="e-fecha" aria-labelledby="e-fecha-q" value="${t.fecha}">
+      ${campoAlarma(t)}
       <span class="etq">Fotos</span>${campoFotos(t.fotos || [])}
       <div class="acciones"><button class="btn" id="e-guardar">Guardar cambios</button><button class="btn sec" id="e-cal">Agregar a Google Calendar</button><button class="btn peligro" id="e-borrar">Borrar</button></div>`, c => {
       const fotos = (t.fotos || []).slice(); // se guardan en cuanto las tomas: la cámara puede cerrar Punto
       conectarFotos($('.fotos', c), fotos, () => { t.fotos = fotos.slice(); guardar(); enSeccion('tareas', refrescar); }, t.materia);
+      const rapidas = conectarAlarma(c, () => $('#e-fecha', c).value); if (rapidas) $('#e-fecha', c).onchange = rapidas;
       $('#e-cal', c).onclick = () => abrirCalendario({ titulo: `${t.tipo === 'examen' ? 'Examen' : 'Entregar'}: ${t.materia}`, fecha: t.fecha, detalles: t.texto });
-      $('#e-guardar', c).onclick = () => { const tx = $('#e-texto', c).value.trim(), f = $('#e-fecha', c).value; if (!tx || !f) return error('Falta el texto o la fecha.'); t.texto = tx; t.fecha = f; guardar(); vibra(10); cerrarHoja(); refrescar(); };
+      $('#e-guardar', c).onclick = () => { const tx = $('#e-texto', c).value.trim(), f = $('#e-fecha', c).value; if (!tx || !f) return error('Falta el texto o la fecha.'); if (!ponerAlarma(c, t)) return; t.texto = tx; t.fecha = f; guardar(); vibra(10); cerrarHoja(); refrescar(); };
       $('#e-borrar', c).onclick = () => { const i = D.tareas.indexOf(t); if (i < 0) return; D.tareas.splice(i, 1); guardar(); cerrarHoja(); refrescar();
         aviso('Tarea borrada.', { texto: 'Deshacer', accion: () => { D.tareas.splice(Math.min(i, D.tareas.length), 0, t); guardar(); refrescar(); } }); };
     });

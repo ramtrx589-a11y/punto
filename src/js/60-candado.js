@@ -40,8 +40,9 @@
     if (D.ajustes.huella && pedirHuella) usarHuella().then(ok => ok && bloqueada && desbloquear());
   }
   function desbloquear() { if (!bloqueada) return; bloqueada = false; vibra(10); const c = $('#candado'); c.hidden = true; c.innerHTML = ''; c.classList.remove('ya');
-    if (hayNueva) setTimeout(() => aviso('Hay una versión nueva de Punto.', { texto: 'Actualizar', accion: aplicarNueva }), 600); ir(seccion || 'hoy'); historial(); revisarAtajo(); }
+    if (hayNueva) setTimeout(() => aviso('Hay una versión nueva de Punto.', { texto: 'Actualizar', accion: aplicarNueva }), 600); ir(seccion || 'hoy'); historial(); revisarAtajo(); revisarEspera(); }
   async function activarHuella() {
+    if (NATIVO) { if (!NATIVO.hayHuella()) return aviso('Primero registra tu huella en los ajustes de tu celular.'); if ((await pedirAndroid('huella', () => NATIVO.huella())) !== 'si') return aviso('No se activó la huella.'); D.ajustes.huella = { id: 'android' }; guardar(); aviso('Listo, ya puedes desbloquear con tu huella.'); return refrescar(); }
     try {
       if (!window.PublicKeyCredential || !(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())) return aviso('Este celular no permite usar la huella aquí.');
       const cred = await navigator.credentials.create({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'Punto' }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'punto', displayName: 'Punto' },
@@ -50,6 +51,7 @@
     } catch (e) { aviso('No se activó la huella.'); }
   }
   async function usarHuella() {
+    if (NATIVO) return !!D.ajustes.huella && NATIVO.hayHuella() && (await pedirAndroid('huella', () => NATIVO.huella())) === 'si';
     if (!D.ajustes.huella || !navigator.credentials) return false;
     try {
       await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: 'public-key', id: deB64(D.ajustes.huella.id) }], userVerification: 'required', timeout: 60000 } });

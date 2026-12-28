@@ -50,18 +50,20 @@
     };
   }
   const filaPend = x => `<div class="tarea ${x.hecha ? 'hecha' : ''}${esRecien(x.id)}" data-pid="${x.id}"><button class="palomita ${x.hecha ? 'on' : ''}" aria-label="${x.hecha ? 'Marcar como pendiente' : 'Marcar como hecho'}" aria-pressed="${x.hecha}">${PALOMITA}</button>
-    <div><p style="margin:0">${esc(x.texto)}</p>${x.fecha ? `<span class="materia ${!x.hecha && x.fecha < hoyIso() ? 'rojo' : ''}">${x.fecha < hoyIso() && !x.hecha ? `Se pasó: ${cuando(x.fecha)}` : cuando(x.fecha)}</span>` : ''}</div><button class="mas-op" aria-label="Opciones">⋯</button></div>`;
+    <div><p style="margin:0">${esc(x.texto)}</p>${x.fecha ? `<span class="materia ${!x.hecha && x.fecha < hoyIso() ? 'rojo' : ''}">${x.fecha < hoyIso() && !x.hecha ? `Se pasó: ${cuando(x.fecha)}` : cuando(x.fecha)}</span>` : ''}${txtAlarma(x)}</div><button class="mas-op" aria-label="Opciones">⋯</button></div>`;
   function hojaPend(x) {
     abrirHoja(`<h3>Pendiente</h3><span class="etq">Qué tienes que hacer</span><textarea class="campo" id="pe-e-texto" rows="2" maxlength="200">${esc(x.texto)}</textarea>
       <span class="etq">Para cuándo (opcional)</span><input class="campo" type="date" id="pe-e-fecha" value="${x.fecha || ''}">
+      ${campoAlarma(x)}
       <div class="acciones"><button class="btn" id="pe-e-ok">Guardar cambios</button><button class="btn peligro" id="pe-e-borrar">Borrar</button></div>`, c => {
-      $('#pe-e-ok', c).onclick = () => { const t = $('#pe-e-texto', c).value.trim(); if (!t) return error('Escribe qué tienes que hacer.'); x.texto = t; x.fecha = $('#pe-e-fecha', c).value || null; guardar(); vibra(10); cerrarHoja(); refrescar(); };
+      const rapidas = conectarAlarma(c, () => $('#pe-e-fecha', c).value); if (rapidas) $('#pe-e-fecha', c).onchange = rapidas;
+      $('#pe-e-ok', c).onclick = () => { const t = $('#pe-e-texto', c).value.trim(); if (!t) return error('Escribe qué tienes que hacer.'); if (!ponerAlarma(c, x)) return; x.texto = t; x.fecha = $('#pe-e-fecha', c).value || null; guardar(); vibra(10); cerrarHoja(); refrescar(); };
       $('#pe-e-borrar', c).onclick = () => { const i = D.pendientes.indexOf(x); if (i < 0) return; D.pendientes.splice(i, 1); guardar(); cerrarHoja(); refrescar();
         aviso('Pendiente borrado.', { texto: 'Deshacer', accion: () => { D.pendientes.splice(Math.min(i, D.pendientes.length), 0, x); guardar(); refrescar(); } }); };
     });
   }
 
-  function abrirMoodle() { if (D.ajustes.moodle) window.open(D.ajustes.moodle, '_blank', 'noopener'); else hojaMoodle(false); }
+  function abrirMoodle() { if (D.ajustes.moodle) abrirFuera(D.ajustes.moodle); else hojaMoodle(false); }
   function hojaMoodle(desdeAjustes) {
     abrirHoja(`<h3>Link de Moodle</h3><p class="tenue">El botón Moodle de Tareas abre este link.</p>
       <input class="campo" id="m-url" type="url" inputmode="url" value="${esc(D.ajustes.moodle || '')}" placeholder="https://…" autocomplete="off" aria-label="Link de Moodle">
@@ -70,7 +72,7 @@
         const u = $('#m-url', c).value.trim();
         if (!/^https?:\/\/[^\s/]+\.[^\s]+$/.test(u)) return error('Ese link no parece válido. Debe empezar con https://');
         D.ajustes.moodle = u; guardar(); cerrarHoja();
-        if (desdeAjustes) { aviso('Link guardado.'); refrescar(); } else window.open(u, '_blank', 'noopener');
+        if (desdeAjustes) { aviso('Link guardado.'); refrescar(); } else abrirFuera(u);
       };
     });
   }

@@ -57,8 +57,8 @@
     setTimeout(() => { if (!enfoqueAbierto) { el.hidden = true; el.innerHTML = ''; } }, 360);
     historial(); if (seccion) refrescar();
   }
-  async function mantenerPantalla() { try { if ('wakeLock' in navigator && !candadoPantalla && !document.hidden) { candadoPantalla = await navigator.wakeLock.request('screen'); candadoPantalla.addEventListener('release', () => { candadoPantalla = null; }); } } catch (e) { candadoPantalla = null; } }
-  function soltarPantalla() { if (candadoPantalla) { candadoPantalla.release().catch(() => {}); candadoPantalla = null; } }
+  async function mantenerPantalla() { if (NATIVO) return NATIVO.pantalla(true); try { if ('wakeLock' in navigator && !candadoPantalla && !document.hidden) { candadoPantalla = await navigator.wakeLock.request('screen'); candadoPantalla.addEventListener('release', () => { candadoPantalla = null; }); } } catch (e) { candadoPantalla = null; } }
+  function soltarPantalla() { if (NATIVO) NATIVO.pantalla(false); if (candadoPantalla) { candadoPantalla.release().catch(() => {}); candadoPantalla = null; } }
   function anilloEnfoque() {
     let p = ''; const r = 96;
     for (let i = 0; i < PUNTOS; i++) { const a = -Math.PI / 2 + (i * 2 * Math.PI) / PUNTOS; p += `<circle cx="${(110 + r * Math.cos(a)).toFixed(1)}" cy="${(110 + r * Math.sin(a)).toFixed(1)}" r="3.4" style="--k:${i}"/>`; }
@@ -68,7 +68,7 @@
   const CIELO_ENFOQUE = `<div class="enf-cielo" aria-hidden="true"><i class="cielo-estrellas"></i><i class="enf-astro"><b class="astro"></b></i><svg class="lomas" viewBox="0 0 400 74" preserveAspectRatio="none">${LOMAS}</svg></div>`;
   function atardecer(el, p, descanso) {
     p = Math.max(0, Math.min(1, p)); const h = { ini: 360, fin: 1170 }, [a, b] = descanso ? TONOS.noche : colorCielo(930 + 280 * p, h), v = { '--ca': css3(a), '--cb': css3(b), '--l1': css3(mezcla(b, [0, 0, 0], .5)), '--l2': css3(mezcla(b, [0, 0, 0], .76)), '--noche': descanso ? 1 : Math.max(0, p * 3 - 2).toFixed(2), '--baja': (descanso ? 1 - p : p).toFixed(3) };
-    for (const k in v) el.style.setProperty(k, v[k]); el.classList.toggle('es-descanso', !!descanso);
+    for (const k in v) el.style.setProperty(k, v[k]); el.classList.toggle('es-descanso', !!descanso); pintarFranja();
   }
   function pintarEnfoque(todo) {
     const el = $('#enfoque'), t = D.ajustes.temporizador; if (!el || !enfoqueAbierto) return;

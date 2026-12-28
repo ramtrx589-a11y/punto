@@ -31,7 +31,7 @@
         ${D.cuentas.map(c => `<div class="ajuste"><div>${esc(c.nombre)}<small>Saldo con el que empezaste: ${pesos(c.inicial || 0)}</small></div><button class="btn-chico" data-cta="${c.id}">Editar</button></div>`).join('')}
         <p class="tenue" style="font-size:14px;margin:10px 0 0">Pon en cada cuenta lo que tienes hoy y desde ahí la app suma y resta.</p>
       </section>
-      ${tarjetaAvisos()}
+      ${NATIVO ? tarjetaAlarmas() : tarjetaAvisos()}
       ${tarjetaCopias()}
       <section class="tarjeta" id="respaldo"><h2>Respaldo en archivo</h2>
         <div class="ajuste"><div>Guardar respaldo<small>${a.ultimoRespaldo ? `Último: ${cuando(a.ultimoRespaldo)}` : 'Nunca'} · un archivo con todos tus datos${idsFotos(D).length ? ` y, si quieres, tus ${idsFotos(D).length === 1 ? 'fotos' : `${idsFotos(D).length} fotos`}` : ''}</small></div><button class="btn-chico" id="resp">Guardar</button></div>
@@ -61,7 +61,7 @@
     $('#moodle-ed').onclick = () => hojaMoodle(true);
     $('#mat-ed').onclick = () => hojaLista('Materias', a.materias, l => { a.materias = l; });
     $$('[data-cta]').forEach(b => b.onclick = () => { const c = D.cuentas.find(x => x.id === b.dataset.cta); if (c) hojaCuenta(c); });
-    conectarAvisos(); $('#aj-paneles').onclick = hojaPaneles; $('#ver-copias').onclick = hojaCopias; pintarCopias(); $('#resp').onclick = hojaRespaldo; $('#csv').onclick = exportarMovimientos;
+    if (NATIVO) conectarAlarmas(); else conectarAvisos(); $('#aj-paneles').onclick = hojaPaneles; $('#ver-copias').onclick = hojaCopias; pintarCopias(); $('#resp').onclick = hojaRespaldo; $('#csv').onclick = exportarMovimientos;
     $('#nombre').onchange = e => { a.nombre = e.target.value.trim().slice(0, 30); guardar(); vibra(6); aviso(a.nombre ? `Listo, ${a.nombre}.` : 'Nombre quitado.'); };
     const elegir = (id, f) => { $(id).onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; vibra(6); f(Number(b.dataset.v)); refrescar(); }; };
     elegir('#escala', v => { cambiarEscala(v); aviso(`Escala del 0 al ${v}.`); });
@@ -89,12 +89,14 @@
     try {
       const fotos = conFotos ? await fotosParaRespaldo() : null;
       await compartirArchivo(`punto-respaldo-${hoyIso()}.json`, JSON.stringify(fotos ? { ...D, fotos } : D, null, 1), 'application/json', 'Respaldo de Punto');
-      D.ajustes.ultimoRespaldo = hoyIso(); guardar(); aviso('Respaldo listo. Guárdalo en Drive o mándatelo por WhatsApp.'); refrescar();
+      D.ajustes.ultimoRespaldo = hoyIso(); guardar(); aviso(NATIVO ? 'Respaldo listo. También quedó en Descargas, en la carpeta Punto.' : 'Respaldo listo. Guárdalo en Drive o mándatelo por WhatsApp.'); refrescar();
     } catch (e) { if (e.name !== 'AbortError') aviso('No se pudo guardar el respaldo.'); }
   }
   function cargarRespaldo(e) {
-    const f = e.target.files[0]; if (!f) return;
-    f.text().then(t => {
+    const f = e.target.files[0]; if (f) leerRespaldo(f).finally(() => { e.target.value = ''; });
+  }
+  function leerRespaldo(f) {
+    return f.text().then(t => {
       const v = JSON.parse(t);
       if (!v || v.v !== 1 || !Array.isArray(v.tareas) || !Array.isArray(v.movs)) throw new Error('formato');
       const { fotos, ...datos } = v, nFotos = fotos && typeof fotos === 'object' ? Object.keys(fotos).length : 0; // las fotos van a su propia base, no con los datos
@@ -102,5 +104,5 @@
         <div class="acciones"><button class="btn" id="si">Cargar</button><button class="btn sec" data-cerrar>Cancelar</button></div>`, c => {
         $('#si', c).onclick = e => { e.target.disabled = true; conCopia('cargar', async () => { const entraron = nFotos ? await traerFotos(fotos) : 0; reemplazarDatos(datos); cerrarHoja(); aviso(entraron < 0 ? 'Respaldo cargado, pero las fotos no cupieron en tu celular.' : 'Respaldo cargado.'); ir('hoy'); }); };
       });
-    }).catch(() => error('Ese archivo no es un respaldo de Punto.')).finally(() => { e.target.value = ''; });
+    }).catch(() => error('Ese archivo no es un respaldo de Punto.'));
   }
