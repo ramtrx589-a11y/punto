@@ -40,15 +40,14 @@
           <small>Gastaste <b>${pesos(gastosMes)}</b> en ${MESES[h.getMonth()]}${teDeben ? ` · te deben ${pesos(teDeben)}` : ''}${debes ? ` · debes ${pesos(debes)}` : ''}</small>
           ${pres ? `<span class="w-pres" aria-hidden="true"><i data-ancho="${Math.min(100, pres.pct * 100).toFixed(1)}%"${animar ? '' : ` style="width:${Math.min(100, pres.pct * 100).toFixed(1)}%"`} class="${pres.pct >= .8 ? 'r' : ''}"></i></span>` : ''}
         </button>` },
-      meta: meta && { medio: true, html: a => `<button class="widget w-meta ${a}" data-va="dinero">${ventanaCumbre(ahorrado(meta.id) / meta.objetivo)}
+      meta: meta && { medio: true, html: a => `<button class="widget w-meta ${a}" data-va="dinero">${ventanaMeta(ahorrado(meta.id) / meta.objetivo)}
           <span class="w-et">Meta</span>
           <span class="dot w-num">${pct(ahorrado(meta.id), meta.objetivo).replace('%', '<i>%</i>')}</span>
           <small><b>${esc(meta.nombre)}</b> · ${pesos(ahorrado(meta.id))} de ${pesos(meta.objetivo)}</small></button>` },
-      estudio: { medio: true, html: a => `<button class="widget w-estudio ${a}" data-va="tareas">
+      estudio: { medio: true, html: a => `<button class="widget w-estudio ${a}" data-va="tareas">${ventanaPulso(est.porDia, maxEst, est.dias.indexOf(hoyS))}
           <span class="w-et">Estudio</span>
           <span class="dot w-num" data-cuenta="${est.total}" data-clave="w-est">${est.total}</span>
           <small>${est.total ? 'minutos esta semana' : 'Empieza un rato de 25 min'}</small>
-          <span class="w-barras" aria-hidden="true">${est.porDia.map((m, i) => `<i class="${m ? 'con' : ''} ${est.dias[i] === hoyS ? 'hoy' : ''}" style="--h:${(m / maxEst).toFixed(3)};--k:${i}"></i>`).join('')}</span>
         </button>` },
       mes: { html: () => `<button class="widget ancho w-mes" data-va="resumen" id="a-resumen">
           <span class="w-et">Tu mes</span>

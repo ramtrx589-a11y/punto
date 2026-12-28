@@ -24,9 +24,17 @@
   // la luz de atrás del horizonte: blanca de día, roja cuando el sol sale o se mete y casi nada de noche
   const resplandor = (m, h) => { const cerca = Math.min(Math.abs(m - h.ini), Math.abs(m - h.fin)) / 80, k = Math.max(0, 1 - cerca), dia = m > h.ini && m < h.fin ? Math.min(1, cerca) : 0; return `${mezcla([255, 255, 255], [255, 66, 72], k).join(' ')} / ${(.07 + .09 * dia + .2 * k).toFixed(3)}`; };
   const css3 = c => `rgb(${c.join(',')})`;
+  // la luz que cae sobre la superficie del planeta: blanca de día, roja cuando el sol sale o se mete, y la de la luna de noche
+  const luzSuelo = (m, h) => { const cerca = Math.min(Math.abs(m - h.ini), Math.abs(m - h.fin)) / 95, k = Math.max(0, 1 - cerca), dia = m > h.ini && m < h.fin; return mezcla(dia ? [255, 255, 255] : [138, 140, 148], [255, 74, 70], Math.min(1, k * 1.25)).join(' '); };
 
   // fase de la luna: días desde una luna nueva conocida (6 ene 2000, 18:14 UTC) entre lo que dura una vuelta
   const faseLuna = (d = new Date()) => { const v = (d - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 / 29.530588853; return v - Math.floor(v); };
+  // la luna de verdad: apenas se ve la parte oscura, y la línea de sombra es suave. El primer trazo es la fase exacta; el segundo la lleva hasta afuera para que la orilla quede nítida
+  let nLuna = 0;
+  function lunaReal(f) {
+    const id = `luna${nLuna = (nLuna + 1) % 40}`, k = Math.cos(2 * Math.PI * f), crece = f < .5;
+    return `<mask id="${id}" x="-1.1" y="-1.1" width="2.2" height="2.2" maskUnits="userSpaceOnUse"><g fill="#fff" filter="url(#f-suave)"><path d="${trazoLuna(f)}"/><path d="M0-1.3A1.3 1.3 0 0 ${crece ? 1 : 0} 0 1.3L0 1A${Math.abs(k).toFixed(3)} 1 0 0 ${(k > 0) === crece ? 0 : 1} 0-1Z"/></g></mask><use href="#a-luna" opacity=".1"/><g mask="url(#${id})"><use href="#a-luna"/></g>`;
+  }
   const nombreLuna = f => (f < .03 || f > .97 ? 'luna nueva' : f < .22 ? 'luna creciente' : f < .28 ? 'cuarto creciente' : f < .47 ? 'luna creciente' : f < .53 ? 'luna llena' : f < .72 ? 'luna menguante' : f < .78 ? 'cuarto menguante' : 'luna menguante');
   function trazoLuna(f) { // la parte iluminada, en un círculo de radio 1: media orilla y de regreso por la línea de sombra
     const k = Math.cos(2 * Math.PI * f), crece = f < .5;
@@ -68,12 +76,12 @@
   // todo lo que cambia con la hora; se usa al dibujar y al mover
   function estadoCielo(m) {
     const clases = clasesDel(diaSemana()), h = horasSol(clases), [arriba, abajo] = cieloNegro(m, h), dia = m >= h.ini && m <= h.fin, q = queHay(m, clases), falta = dia ? 0 : Math.min(1, Math.min(Math.abs(m - h.fin), Math.abs(h.ini - m)) / 70);
-    return { h, clases, dia, q, vars: { '--ca': css3(arriba), '--cb': css3(abajo), '--halo': resplandor(m, h), '--sol': `${gradosSol(m, h).toFixed(2)}deg`, '--luna': `${gradosLuna(m, h).toFixed(2)}deg`, '--noche': falta.toFixed(2) },
+    return { h, clases, dia, q, vars: { '--ca': css3(arriba), '--cb': css3(abajo), '--halo': resplandor(m, h), '--luz': luzSuelo(m, h), '--sol': `${gradosSol(m, h).toFixed(2)}deg`, '--luna': `${gradosLuna(m, h).toFixed(2)}deg`, '--noche': falta.toFixed(2) },
       dice: `${horaTxt(m)}. ${q.t}${q.s ? `, ${q.s}` : ''}` };
   }
   const CIELO_VISTO = 'punto-cielo-visto'; let cieloVisto = false; try { cieloVisto = !!localStorage.getItem(CIELO_VISTO); } catch (e) { /* sin almacenamiento */ }
-  // la orilla del planeta: una sola línea de luz sobre negro
-  const HORIZONTE = '<path class="l3" d="M0 42Q200 12 400 42V75H0Z"/><path class="limbo" d="M-2 42.3Q200 12 402 42.3"/>';
+  // la superficie del planeta: siempre está; lo que se mueve es la luz, que le llega de donde está el sol (o la luna)
+  const HORIZONTE = '<i class="suelo lomas" aria-hidden="true"></i>';
   function cieloHoy() {
     cieloHora = null; clearTimeout(tCielo);
     const m = minutosAhora(), e = estadoCielo(m), s = entregasSemana(), p = g => enArco(g).map(v => v.toFixed(1)).join(' ');
@@ -85,7 +93,7 @@
           ${astros()}
           <p class="cielo-lee"><b class="dot"></b><span></span></p>
         </div>
-        <svg class="lomas" viewBox="0 0 400 74" preserveAspectRatio="none" aria-hidden="true">${HORIZONTE}</svg>
+        ${HORIZONTE}
       </div>`;
   }
   // la estrella va dibujada: escrita como letra obliga a buscar otra fuente y Hoy tarda más en abrir

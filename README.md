@@ -19,14 +19,18 @@ Se instala desde Chrome con "Instalar app".
 - `src/comun/agenda.js`: qué hay en cada día. Lo usan la app y `sw.js`, para que los avisos digan lo mismo que ves en Hoy.
 - `src/app.css`: el estilo. `src/index.html`: la página base. `src/sw.js`: el modo sin internet y los avisos.
 - `fuentes/doto-punto.woff2`: la fuente de puntos (Doto, licencia OFL en `fuentes/OFL-doto.txt`), recortada a los caracteres que usa la app.
+- `fuentes/arte.html`: dibuja la luna, el sol, los planetas, la superficie y la galaxia (`fuentes/*.webp`). Todo es propio: sale de ruido y de calcular la luz, sin fotos ni librerías.
+  Con `?solo=luna` (o `sol`, `gigante`, `mundos`, `suelo`, `galaxia`) dibuja una sola. `build.mjs` las mete adentro de `index.html`, así que abren sin internet.
 
 ## El diseño: negro y un punto rojo (versión 11)
 
 El espacio en su versión mínima. Todo es negro, blanco y gris, y hay un solo color: el rojo (`--rojo-punto`; `--rojo` para texto). Marca hoy, lo que sigue o lo urgente, y nada más.
 Si algo nuevo necesita destacar, que sea por tamaño o por espacio, no con otro color: `prueba_v11.py` revisa en los pixeles de todas las pantallas que no haya ninguno más.
 
-- Los dibujos son de línea fina sobre negro, y cada lugar termina en una sola línea: la orilla del planeta (`suelo` y `HORIZONTE`).
-- Cada cuadro de Hoy lleva un letrero, un número, una línea de texto y un solo dibujo arriba a la derecha.
+- Todos los lugares están sobre la misma superficie (`HORIZONTE`, `.suelo`). La imagen nunca cambia; lo que se mueve es la luz: `--lx` es qué tan al lado está el sol o la luna y `--luz` su color (`luzSuelo`): blanca de día, roja cuando el sol sale o se mete y muy tenue de noche.
+- No guardes imágenes en variables de CSS (`--algo: url(…)`): el navegador las vuelve a leer en cada cuadro al deslizar el dedo por el cielo y se traba. `prueba_v11.py` lo revisa.
+- Cada cuadro de Hoy lleva un letrero, un número, una línea de texto y un solo dibujo arriba a la derecha (`objeto` en `09-paisajes`).
+- «Meta» es una luna: la parte iluminada es justo lo que llevas ahorrado. «Estudio» es un pulsar: una línea por día de la semana, más alta entre más estudiaste; la roja es hoy.
 - «Tu mes»: cada estrella es un día, del centro (el día 1) hacia afuera. Entre más brilla, más gastaste; la roja es la de más gasto y el aro es hoy.
 
 Hubo una versión 10 con nebulosas de colores. No gustó y se quitó.
@@ -67,14 +71,14 @@ Cada sección es un lugar distinto bajo el cielo de esa hora, con el sol o la lu
 | Personal | una base lunar | una casa por pendiente (hasta 12); se prende la luz al terminarlo |
 | Horario | la órbita del día | las clases del día que elegiste |
 | Calificaciones | montañas | una por materia (hasta 10); hay nieve desde la calificación con la que pasas |
-| Dinero | una línea con un velero | tu saldo de los últimos 30 días, con el punto rojo en hoy; con las cantidades ocultas queda en calma |
-| Cumpleaños | planetas | uno por persona (hasta 9); mientras menos falta, más grande y más abajo. El que sigue es rojo y trae anillo |
+| Dinero | una línea de luz | tu saldo de los últimos 30 días, con el punto rojo en hoy; con las cantidades ocultas queda en calma |
+| Cumpleaños | planetas | uno por persona (hasta 9); mientras menos falta, más grande y más abajo. El que sigue es rojo y trae anillos |
 | Resumen | una ciudad | 14 días; una ventana prendida por entrega, pendiente o 25 min de estudio |
 | Ajustes | las lunas | la fase de esta noche y de las seis que siguen, y cuándo es la llena |
 
 Deslizando el dedo sobre el dibujo se lee cada cosa abajo; con teclado, las flechas, Inicio, Fin y Escape. No cambia ningún dato.
 La hora solo cambia cuánta luz hay en el horizonte (`cieloNegro`). La luz sale de donde está el sol y se pone roja cuando sale o se mete (`resplandor`). `TONOS` y `colorCielo` siguen igual porque el widget de Android usa los mismos.
-Los cuadros de Tareas, Cumpleaños, Dinero y Meta en Hoy llevan lo principal de esos lugares. El PIN y el reloj de estudio usan el mismo cielo: al estudiar, el sol baja según el tiempo que llevas.
+Los cuadros de Tareas, Cumpleaños, Dinero y Meta en Hoy llevan lo principal de esos lugares. El PIN y el reloj de estudio usan el mismo cielo: al estudiar, el sol empieza atrás del reloj y baja según el tiempo que llevas.
 
 ## Tu año en Punto
 
@@ -140,7 +144,7 @@ python pruebas/prueba_v6.py http://localhost:8077/ [URL de la v5]   # copias, ca
 python pruebas/prueba_v7.py http://localhost:8077/ [URL de la v6]   # una línea, fotos, respaldo con fotos, tu semana, compatibilidad con la v6
 python pruebas/prueba_v8.py http://localhost:8077/ [URL de la v7]   # el cielo, las estrellas de la semana, Tu año, compatibilidad con la v7
 python pruebas/prueba_v9.py http://localhost:8077/ [URL de la v8]   # el paisaje de cada sección contra tus datos, colores a cada hora, compatibilidad con la v8
-python pruebas/prueba_v11.py http://localhost:8077/ [URL de la v9]  # un solo color en toda la app, los paneles, la galaxia del mes, contraste en pixeles, compatibilidad con la v9
+python pruebas/prueba_v11.py http://localhost:8077/ [URL de la v9]  # un solo color en toda la app, los paneles, el arte, la luz sobre la superficie, la galaxia del mes, contraste en pixeles, compatibilidad con la v9
 python pruebas/prueba_actualizacion.py   # que una versión nueva sí llegue a la app instalada (con y sin PIN); no necesita servidor
 ```
 

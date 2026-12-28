@@ -74,10 +74,10 @@
 
   let anioAbierto = false, cerrarAnio = () => {};
   function abrirAnio(anio, desde) {
-    if (anioAbierto) return; const d = datosAnio(anio); if (!d.entregas && !d.total) return aviso(`Todavía no hay nada anotado en ${anio}.`);
+    if (anioAbierto) return; prepararSuelo(); const d = datosAnio(anio); if (!d.entregas && !d.total) return aviso(`Todavía no hay nada anotado en ${anio}.`);
     const P = pantallasAnio(d), n = P.length, el = document.createElement('div'), tapados = [...document.body.children].filter(x => x.id !== 'aviso' && !x.inert), idDesde = desde && desde.id, H0 = { ini: 360, fin: 1170 }; let i = 0, imagen = null, capa = 0;
     el.id = 'anio'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', `Tu ${anio} en Punto`); el.tabIndex = -1;
-    el.innerHTML = `<div class="an-fondo" aria-hidden="true"><i></i><i></i><b class="cielo-estrellas"></b><b class="an-sol"></b><svg class="lomas" viewBox="0 0 400 74" preserveAspectRatio="none"><path class="l1" d="M0 26C46 2 92 4 142 22S238 46 288 22 366 2 400 14V74H0Z"/><path class="l2" d="M0 40C52 52 92 26 150 32S250 58 300 44 372 26 400 34V74H0Z"/><path class="l3" d="M0 62C70 44 128 52 190 60S320 66 400 50V75H0Z"/></svg></div>
+    el.innerHTML = `<div class="an-fondo" aria-hidden="true"><i></i><i></i><b class="cielo-estrellas"></b><b class="an-sol"><svg viewBox="-1 -1 2 2"><use href="#a-sol"/></svg></b>${HORIZONTE}</div>
       <div class="an-arriba"><div class="an-barras" aria-hidden="true">${P.map(() => '<i></i>').join('')}</div><button class="icono-btn" data-an="cerrar" aria-label="Cerrar">${ICO.abajo}</button></div>
       <div class="an-cuerpo" aria-live="polite"></div>
       <div class="an-nav"><button class="btn-chico" data-an="atras">Atrás</button><span></span><button class="btn-chico an-sig" data-an="sigue">Siguiente</button></div>`;
@@ -85,7 +85,7 @@
     const pintar = lado => {
       const k = n > 1 ? i / (n - 1) : 1, m = H0.ini - 60 + k * (H0.fin - H0.ini + 165), [a, b] = cieloNegro(m, H0), dia = m >= H0.ini && m <= H0.fin;
       capa = 1 - capa; fondos[capa].style.background = `linear-gradient(${css3(a)}, ${css3(b)} 78%)`; fondos[capa].classList.add('on'); fondos[1 - capa].classList.remove('on');
-      el.style.setProperty('--halo', resplandor(m, H0)); el.style.setProperty('--noche', dia ? 0 : 1); el.style.setProperty('--x', (dia || i ? k * 2 - 1 : -1).toFixed(3));
+      el.style.setProperty('--halo', resplandor(m, H0)); el.style.setProperty('--luz', luzSuelo(m, H0)); el.style.setProperty('--noche', dia ? 0 : 1); el.style.setProperty('--x', (dia || i ? k * 2 - 1 : -1).toFixed(3));
       cuerpo.innerHTML = `<div class="an-p an-p${i}">${P[i]}</div>`; $$('.an-barras i', el).forEach((x, j) => x.classList.toggle('on', j <= i)); $('.an-nav span', el).textContent = `${i + 1} de ${n}`;
       quien('atras').style.visibility = i ? '' : 'hidden'; quien('sigue').textContent = i < n - 1 ? 'Siguiente' : 'Listo'; el.scrollTop = 0; cuerpo.scrollTop = 0;
       const c = $('.an-cielo', cuerpo), g = $('.an-img', cuerpo);
@@ -122,7 +122,7 @@
   const temporadaAnio = h => (h.getMonth() === 11 && h.getDate() >= 15 ? h.getFullYear() : h.getMonth() === 0 && h.getDate() <= 15 ? h.getFullYear() - 1 : null);
   function avisoAnio() {
     const a = temporadaAnio(hoyD()); if (!a || D.ajustes.anioVisto === a || !aniosConDatos().includes(a)) return '';
-    return `<div class="anio-aviso"><button class="anio-abre" id="ver-anio" data-anio="${a}"><i aria-hidden="true"></i><span><b>Tu ${a} en Punto</b><small>Tu año, estrella por estrella</small></span></button><button class="icono-btn" id="quitar-anio" aria-label="Quitar de Hoy">${CRUZ}</button></div>`;
+    return `<div class="anio-aviso"><button class="anio-abre" id="ver-anio" data-anio="${a}"><svg viewBox="-1.5 -1.5 3 3" aria-hidden="true"><use href="#a-sol"/></svg><span><b>Tu ${a} en Punto</b><small>Tu año, estrella por estrella</small></span></button><button class="icono-btn" id="quitar-anio" aria-label="Quitar de Hoy">${CRUZ}</button></div>`;
   }
   const CRUZ = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   function conectarAvisoAnio() {

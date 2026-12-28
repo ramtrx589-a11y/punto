@@ -8,6 +8,9 @@
     8: ['.##.', '#..#', '#..#', '.##.', '#..#', '#..#', '.##.'], 9: ['.##.', '#..#', '#..#', '.###', '...#', '...#', '.##.'],
   };
   const TINTA = { blanco: '#f4f4f5', tenue: '#a1a4ab', apagado: '#26272c', rojo: '#e2232b' };
+  // la superficie del planeta para las imágenes: es la misma de la app, y se prepara en un rato libre
+  let imSuelo = null;
+  function prepararSuelo() { if (imSuelo) return; const e = document.createElement('i'); e.className = 'suelo'; e.hidden = true; document.body.append(e); const u = getComputedStyle(e).backgroundImage.match(/data:[^"')]+/); e.remove(); if (u) { imSuelo = new Image(); imSuelo.src = u[0]; } }
   // lo que comparten las dos imágenes (la semana y el año): punto, texto, estrella, cielo y horizonte
   function pincel(lienzo) {
     const x = lienzo.getContext('2d'), W = lienzo.width, letra = getComputedStyle(document.body).fontFamily;
@@ -17,7 +20,11 @@
       estrella: (cx, cy, r, color) => forma(ESTRELLA, color, cx, cy, r),
       cielo: (alto, arriba, abajo) => { const g = x.createLinearGradient(0, 0, 0, alto); g.addColorStop(0, css3(arriba)); g.addColorStop(.9, css3(abajo)); x.fillStyle = g; x.fillRect(0, 0, W, alto); },
       // la orilla del planeta, igual que en Hoy; abajo todo es negro
-      horizonte: (y, alto) => { const orilla = () => { x.beginPath(); x.moveTo(0, y + alto * .56); x.quadraticCurveTo(W / 2, y + alto * .16, W, y + alto * .56); }; orilla(); x.lineTo(W, y + alto + 20); x.lineTo(0, y + alto + 20); x.fillStyle = '#000'; x.fill(); orilla(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.4)'; x.stroke(); } };
+      horizonte: (y, alto) => { const orilla = () => { x.beginPath(); x.moveTo(0, y + alto * .56); x.quadraticCurveTo(W / 2, y + alto * .16, W, y + alto * .56); }; orilla(); x.lineTo(W, y + alto + 20); x.lineTo(0, y + alto + 20); x.fillStyle = '#000'; x.fill(); orilla(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.4)'; x.stroke();
+        if (!imSuelo || !imSuelo.complete || !imSuelo.naturalWidth) return; // si todavía no está lista, queda la pura orilla
+        const w = Math.round(W * 1.25), h = Math.round(w * .3), c = Object.assign(document.createElement('canvas'), { width: w, height: h }), q = c.getContext('2d'), luz = q.createRadialGradient(w / 2, 0, 0, w / 2, 0, w * .56), pie = q.createLinearGradient(0, h * .2, 0, h * .7);
+        q.drawImage(imSuelo, 0, 0, w, h); luz.addColorStop(0, '#fff'); luz.addColorStop(1, '#222'); pie.addColorStop(0, 'rgba(0,0,0,0)'); pie.addColorStop(1, '#000'); q.globalCompositeOperation = 'multiply'; q.fillStyle = luz; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'destination-in'; q.drawImage(imSuelo, 0, 0, w, h); q.globalCompositeOperation = 'source-atop'; q.fillStyle = pie; q.fillRect(0, 0, w, h);
+        x.fillStyle = '#000'; x.fillRect(0, y + alto * .9, W, h); x.drawImage(c, (W - w) / 2, y + alto * .34); } };
   }
   function datosSemana(atras = 0) {
     const h = hoyD(), lunes = masDias(h, -((h.getDay() + 6) % 7) - 7 * atras), dias = Array.from({ length: 7 }, (_, i) => iso(masDias(lunes, i))), fin = dias[6];
@@ -55,9 +62,10 @@
     texto(conRacha ? 'Racha' : 'Días con estudio', x1, 1128, 32, TENUE);
     num.forEach((ch, i) => DIG[ch].forEach((fila, fy) => [...fila].forEach((c, fx) => punto(x1 + 9 + (i * 5 + fx) * P, 1158 + fy * P, c === '#' ? 7.6 : 3, c === '#' ? BLANCO : APAGADO))));
     if (conRacha) { const xt = x1 + num.length * 5 * P + 14; texto(s.racha === 1 ? 'entrega' : 'entregas', xt, 1226, 30, TENUE); texto('a tiempo', xt, 1264, 30, TENUE); }
-    punto(W - 172, 1294, 8, ROJO); texto('Punto', W - 90, 1304, 30, TENUE, 'right', 600);
+    punto(W - 106 - texto('Punto', W - 90, 1304, 30, TENUE, 'right', 600), 1294, 8, ROJO);
   }
   function hojaSemana() {
+    prepararSuelo();
     const esta = datosSemana(0), pasada = datosSemana(1); let atras = !hayEnSemana(esta) && hayEnSemana(pasada) ? 1 : 0, imagen = null;
     abrirHoja(`<h3>Tu semana en puntos</h3>
       <div class="pastillas" id="sem-cual">${['Esta semana', 'La pasada'].map((t, i) => `<button class="pastilla ${i === atras ? 'sel' : ''}" data-v="${i}">${t}</button>`).join('')}</div>

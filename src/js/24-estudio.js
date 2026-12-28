@@ -65,9 +65,9 @@
     return `<svg class="enfoque-anillo" viewBox="0 0 220 220" aria-hidden="true">${p}</svg>`;
   }
   // mientras estudias cae la tarde: el sol se mete justo cuando acabas. En el descanso sale la luna.
-  const CIELO_ENFOQUE = `<div class="enf-cielo" aria-hidden="true"><i class="cielo-estrellas"></i><i class="enf-astro"><b class="astro"></b></i><svg class="lomas" viewBox="0 0 400 74" preserveAspectRatio="none">${HORIZONTE}</svg></div>`;
+  const CIELO_ENFOQUE = `<div class="enf-cielo" aria-hidden="true"><i class="cielo-estrellas"></i><i class="enf-astro"><b class="astro"><svg viewBox="-1 -1 2 2"><use class="d-sol" href="#a-sol"/><use class="d-luna" href="#a-luna"/></svg></b></i>${HORIZONTE}</div>`;
   function atardecer(el, p, descanso) {
-    p = Math.max(0, Math.min(1, p)); const h = { ini: 360, fin: 1170 }, [a, b] = cieloNegro(descanso ? 0 : 930 + 280 * p, h), v = { '--ca': css3(a), '--cb': css3(b), '--halo': resplandor(descanso ? 0 : 930 + 280 * p, h), '--noche': descanso ? 1 : Math.max(0, p * 3 - 2).toFixed(2), '--baja': (descanso ? 1 - p : p).toFixed(3) };
+    p = Math.max(0, Math.min(1, p)); const h = { ini: 360, fin: 1170 }, [a, b] = cieloNegro(descanso ? 0 : 930 + 280 * p, h), v = { '--ca': css3(a), '--cb': css3(b), '--halo': resplandor(descanso ? 0 : 930 + 280 * p, h), '--luz': luzSuelo(descanso ? 0 : 930 + 280 * p, h), '--noche': descanso ? 1 : Math.max(0, p * 3 - 2).toFixed(2), '--baja': (descanso ? 1 - p : p).toFixed(3) };
     for (const k in v) el.style.setProperty(k, v[k]); el.classList.toggle('es-descanso', !!descanso); pintarFranja();
   }
   function pintarEnfoque(todo) {

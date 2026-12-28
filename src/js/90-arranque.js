@@ -76,7 +76,7 @@
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia && !recargado) { recargado = true; location.reload(); } });
     // revisión inmediata y barata: si una versión nueva ya se descargó la vez pasada, se aplica antes de que toques algo
     navigator.serviceWorker.getRegistration().then(r => { if (r && r.waiting && navigator.serviceWorker.controller && !editando()) { hayNueva = r.waiting; aplicarNueva(); } }).catch(() => {});
-    const r = () => (window.requestIdleCallback || setTimeout)(registrarSW, { timeout: 4000 });
+    const r = () => (window.requestIdleCallback || setTimeout)(() => { registrarSW(); setTimeout(prepararSuelo, 1500); }, { timeout: 4000 });
     if (document.readyState === 'complete') r(); else addEventListener('load', r, { once: true });
     // al salir de la app (pantalla de inicio, otra app): si hay versión nueva y no estás editando, se instala en segundo plano
     document.addEventListener('visibilitychange', () => { if (document.hidden && hayNueva && !editando()) aplicarNueva(); });
