@@ -19,27 +19,6 @@ Se instala desde Chrome con "Instalar app".
 - `src/comun/agenda.js`: qué hay en cada día. Lo usan la app y `sw.js`, para que los avisos digan lo mismo que ves en Hoy.
 - `src/app.css`: el estilo. `src/index.html`: la página base. `src/sw.js`: el modo sin internet y los avisos.
 - `fuentes/doto-punto.woff2`: la fuente de puntos (Doto, licencia OFL en `fuentes/OFL-doto.txt`), recortada a los caracteres que usa la app.
-- `fuentes/nube.webp` y `fuentes/via.webp`: las dos nebulosas (13 KB). Son propias: las dibuja `fuentes/texturas.html` con ruido, sin ninguna foto. `npm run build` las mete en la página.
-
-## La galaxia (versión 10)
-
-La app se ve desde el espacio. El fondo es la Vía Láctea en una capa fija (`body::before`), así que al bajar no se vuelve a pintar.
-Cada tema tiene su color de nebulosa, igual en Hoy y en su sección (`--c-…` al principio de `app.css`; las tarjetas lo toman de `--tono`):
-
-| Tema | Color |
-|---|---|
-| Tareas | azul |
-| Personal | azul claro |
-| Horario | celeste |
-| Calificaciones y Estudio | lila y violeta |
-| Dinero | turquesa |
-| Cumpleaños | rosa |
-| Meta | oro |
-
-El rojo se queda para el sol, los exámenes y lo urgente. Cada cuadro de Hoy tiene la luz de su nebulosa de un lado (`--n1`, `--n2`) y sombra del lado del texto (`--n3`).
-Si cambias un color, corre `SOLO=paneles,lectura python pruebas/prueba_v10.py`: mide en los pixeles que todo se siga leyendo.
-
-«Tu mes, una galaxia»: cada estrella es un día, del centro (el día 1) hacia afuera; entre más brilla, más gastaste, y el aro marca hoy.
 
 ## Dónde quedan tus datos
 
@@ -74,16 +53,16 @@ Cada sección es un lugar distinto bajo el cielo de esa hora, con el sol o la lu
 | Sección | Lugar | Qué enseña |
 |---|---|---|
 | Tareas | estrellas | una por pendiente (hasta 16); mientras menos falta, más baja. Las de examen van en rojo |
-| Personal | una base lunar | una casa por pendiente (hasta 12); se prende la luz al terminarlo |
-| Horario | la órbita del día | las clases del día que elegiste |
-| Calificaciones | montañas de otro planeta | una por materia (hasta 10); hay nieve desde la calificación con la que pasas |
-| Dinero | un mar de estrellas | tu saldo de los últimos 30 días, con un velero solar en hoy; con las cantidades ocultas queda en calma |
-| Cumpleaños | planetas | uno por persona (hasta 9); mientras menos falta, más grande y más abajo. El que sigue es rojo y trae anillo |
+| Personal | un pueblo | una casa por pendiente (hasta 12); se prende la luz al terminarlo |
+| Horario | el arco del día | las clases del día que elegiste |
+| Calificaciones | montañas | una por materia (hasta 10); hay nieve desde la calificación con la que pasas |
+| Dinero | el mar | tu saldo de los últimos 30 días; con las cantidades ocultas queda en calma |
+| Cumpleaños | globos | uno por persona (hasta 9); el que sigue es rojo y va más bajo |
 | Resumen | una ciudad | 14 días; una ventana prendida por entrega, pendiente o 25 min de estudio |
 | Ajustes | las lunas | la fase de esta noche y de las seis que siguen, y cuándo es la llena |
 
 Deslizando el dedo sobre el dibujo se lee cada cosa abajo; con teclado, las flechas, Inicio, Fin y Escape. No cambia ningún dato.
-Los colores salen de la hora (`cieloEspacio`: arriba se pierden en lo oscuro y en el horizonte queda la atmósfera). De día las montañas, las casas y el agua son más oscuras que el cielo, y de noche más claras, para que siempre se distingan.
+Los colores salen de la hora (`pintarCielo`). De día las montañas, las casas y el agua son más oscuras que el cielo, y de noche más claras, para que siempre se distingan.
 Los cuadros de Tareas, Cumpleaños, Dinero y Meta en Hoy son ventanas a esos lugares. El PIN y el reloj de estudio usan el mismo cielo: al estudiar, el sol baja según el tiempo que llevas.
 
 ## Tu año en Punto
@@ -110,7 +89,6 @@ Solo se anima `transform`, `opacity`, `clip-path` y `filter`. Con «reducir movi
 | Paneles que se reacomodan | al subirlos, bajarlos u ocultarlos | cuál cambió de lugar | 300 ms |
 | Regla de puntos de la calculadora | al mover la meta | qué tan lejos estás | 180–300 ms |
 | Tarea nueva | al guardarla o traerla de Moodle | dónde quedó | 420 ms |
-| La galaxia del mes se forma del centro hacia afuera | al entrar a Hoy | que los días van en ese orden | 800 ms |
 | El sol sube a su hora | al entrar a Hoy | qué tanto va del día | 900 ms |
 | El sol viaja a su lugar y sube el paisaje | al cambiar de sección | que es el mismo cielo en otro lugar | 320 ms |
 | El sol se mete detrás del paisaje | al bajar la página | que dejas atrás el encabezado | va con tu dedo |
@@ -150,7 +128,6 @@ python pruebas/prueba_v6.py http://localhost:8077/ [URL de la v5]   # copias, ca
 python pruebas/prueba_v7.py http://localhost:8077/ [URL de la v6]   # una línea, fotos, respaldo con fotos, tu semana, compatibilidad con la v6
 python pruebas/prueba_v8.py http://localhost:8077/ [URL de la v7]   # el cielo, las estrellas de la semana, Tu año, compatibilidad con la v7
 python pruebas/prueba_v9.py http://localhost:8077/ [URL de la v8]   # el paisaje de cada sección contra tus datos, colores a cada hora, compatibilidad con la v8
-python pruebas/prueba_v10.py http://localhost:8077/ [URL de la v9]  # los paneles y su color, la galaxia del mes, contraste en pixeles de todas las pantallas, compatibilidad con la v9
 python pruebas/prueba_actualizacion.py   # que una versión nueva sí llegue a la app instalada (con y sin PIN); no necesita servidor
 ```
 

@@ -1,6 +1,6 @@
   // ---------- PANELES DE HOY ----------
   // Cada panel tiene un nombre corto. El orden y los que escondes se guardan en Ajustes; uno nuevo sale en su lugar de fábrica.
-  const PANELES = { cuadros: [['tareas', 'Tareas'], ['cumple', 'Cumpleaños'], ['dinero', 'Tu dinero'], ['meta', 'Meta de ahorro'], ['estudio', 'Estudio'], ['mes', 'Tu mes, una galaxia']],
+  const PANELES = { cuadros: [['tareas', 'Tareas'], ['cumple', 'Cumpleaños'], ['dinero', 'Tu dinero'], ['meta', 'Meta de ahorro'], ['estudio', 'Estudio'], ['mes', 'Tu mes en puntos']],
     listas: [['semana', 'Próximos 7 días'], ['entregar', 'Para entregar'], ['cobros', 'Cobros y pagos'], ['fijos', 'Toca anotar'], ['presupuesto', 'Presupuesto y límites'], ['pendientes', 'Tus pendientes']] };
   function enOrden(ids) { const o = D.ajustes.paneles.orden, pos = id => { const i = o.indexOf(id); return i < 0 ? 100 + ids.indexOf(id) : i; }; return o.length ? ids.slice().sort((a, b) => pos(a) - pos(b)) : ids; }
   const visible = id => !D.ajustes.paneles.ocultos.includes(id);

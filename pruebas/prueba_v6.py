@@ -317,7 +317,6 @@ async def actualizar(b):
     for a in ('index.html', 'sw.js', 'manifest.webmanifest'): shutil.copy(os.path.join(raiz, a), sitio)
     shutil.copytree(os.path.join(raiz, 'icons'), os.path.join(sitio, 'icons'))
     class Mudo(http.server.SimpleHTTPRequestHandler):
-        protocol_version = 'HTTP/1.1'  # conexiones que se quedan abiertas: con una por archivo, en Windows a veces se atora
         def log_message(self, *a): pass
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Mudo, directory=sitio)); threading.Thread(target=srv.serve_forever, daemon=True).start()
     url = f'http://localhost:{srv.server_port}/'; ctx = await b.new_context(viewport={'width': 412, 'height': 900}, locale='es-MX'); pg = await ctx.new_page(); marca = "document.documentElement.dataset.marca || 'A'"

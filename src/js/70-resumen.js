@@ -34,7 +34,7 @@
       return `<g class="g-mes" style="--k:${i}"><rect class="b-ent" x="${x - bw - 2}" y="${H - 20 - he}" width="${bw}" height="${he}" rx="3"/><rect class="b-sal" x="${x + 2}" y="${H - 20 - hs}" width="${bw}" height="${hs}" rx="3"/>
         <text class="b-mes ${i === 5 ? 'actual' : ''}" x="${x}" y="${H - 4}">${MESES[d.m.getMonth()].slice(0, 3)}</text>
         <rect class="b-toque" x="${i * G}" y="0" width="${G}" height="${H}" tabindex="0" role="button" aria-label="${MESES[d.m.getMonth()]}: entraron ${pesosReal(d.e)}, salieron ${pesosReal(d.s)}" data-tip="${esc(`${mayus(MESES[d.m.getMonth()])}: +${pesosReal(d.e)} · −${pesosReal(d.s)} · ${neto >= 0 ? 'ahorraste' : 'te faltaron'} ${pesosReal(Math.abs(neto))}`)}"/></g>`; }).join('');
-    const svg = `<svg class="barras" viewBox="0 0 ${W} ${H}" role="group" aria-label="Entradas y salidas de los últimos 6 meses"><defs><pattern id="pt-ent" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.15" fill="#f5f3ff"/></pattern></defs>
+    const svg = `<svg class="barras" viewBox="0 0 ${W} ${H}" role="group" aria-label="Entradas y salidas de los últimos 6 meses"><defs><pattern id="pt-ent" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.15" fill="#f4f4f5"/></pattern></defs>
       <line class="b-base" x1="0" x2="${W}" y1="${H - 20}" y2="${H - 20}"/>${barras}</svg>`;
     return { svg, datos, tabla: tablaDatos(['Mes', 'Entró', 'Salió', 'Diferencia'], datos.map(d => [MESES[d.m.getMonth()], pesosReal(d.e), pesosReal(d.s), (d.e - d.s >= 0 ? '+' : '−') + pesosReal(Math.abs(d.e - d.s))])) };
   }

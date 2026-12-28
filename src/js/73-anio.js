@@ -41,9 +41,9 @@
     return prendidos;
   }
   function dibujarAnio(lienzo, d) { // 1080 × 1920, el tamaño de los estados
-    const p = pincel(lienzo), { x, W, punto, texto } = p, H = lienzo.height, [arriba, abajo] = [ESPACIO, [70, 32, 84]];
-    x.fillStyle = css3(ESPACIO); x.fillRect(0, 0, W, H); p.cielo(1180, arriba, abajo);
-    texto('Mi año en Punto', W / 2, 190, 44, TINTA.claro, 'center'); texto(String(d.anio), W / 2, 372, 200, '#fff', 'center', 800);
+    const p = pincel(lienzo), { x, W, punto, texto } = p, H = lienzo.height, [arriba, abajo] = [TONOS.noche[0], [98, 40, 66]];
+    x.fillStyle = '#000'; x.fillRect(0, 0, W, H); p.cielo(1180, arriba, abajo);
+    texto('Mi año en Punto', W / 2, 190, 44, '#d3d5da', 'center'); texto(String(d.anio), W / 2, 372, 200, '#fff', 'center', 800);
     dibujarCieloAnio(p, W / 2, 1010, 470, d); p.lomas(1000, 190, abajo);
     const [h, uh] = horasTxt(d.total), datos = [d.entregas && [String(d.entregas), d.entregas === 1 ? 'entrega' : 'entregas'], d.conDia && [`${Math.round(100 * d.aTiempo / d.conDia)}%`, 'a tiempo'], d.total && [h, `${uh} de estudio`], d.racha.n >= 2 && [String(d.racha.n), 'seguidas a tiempo']].filter(Boolean);
     const col = datos.length === 1 ? [W / 2] : [W * .29, W * .71]; datos.forEach(([n, t], i) => { const cx = datos.length === 3 && i === 2 ? W / 2 : col[i % col.length], y = 1345 + Math.floor(i / 2) * 212; texto(n, cx, y, 118, '#fff', 'center', 800); texto(t, cx, y + 52, 34, TINTA.tenue, 'center'); });
@@ -83,9 +83,9 @@
       <div class="an-nav"><button class="btn-chico" data-an="atras">Atrás</button><span></span><button class="btn-chico an-sig" data-an="sigue">Siguiente</button></div>`;
     const cuerpo = $('.an-cuerpo', el), fondos = $$('.an-fondo > i', el), quien = b => $(`[data-an="${b}"]`, el);
     const pintar = lado => {
-      const k = n > 1 ? i / (n - 1) : 1, m = H0.ini - 60 + k * (H0.fin - H0.ini + 165), [a, b] = cieloEspacio(m, H0), dia = m >= H0.ini && m <= H0.fin;
-      capa = 1 - capa; fondos[capa].style.backgroundImage = `linear-gradient(${css3(a)}, ${css3(b)} 78%), linear-gradient(rgb(7 6 15 / .76), rgb(7 6 15 / .66)), var(--via)`; fondos[capa].classList.add('on'); fondos[1 - capa].classList.remove('on');
-      el.style.setProperty('--l1', css3(mezcla(b, ESPACIO, .5))); el.style.setProperty('--l2', css3(mezcla(b, ESPACIO, .76))); el.style.setProperty('--noche', dia ? 0 : 1); el.style.setProperty('--x', (dia || i ? k * 2 - 1 : -1).toFixed(3));
+      const k = n > 1 ? i / (n - 1) : 1, m = H0.ini - 60 + k * (H0.fin - H0.ini + 165), [a, b] = colorCielo(m, H0), dia = m >= H0.ini && m <= H0.fin;
+      capa = 1 - capa; fondos[capa].style.background = `linear-gradient(${css3(a)}, ${css3(b)} 78%)`; fondos[capa].classList.add('on'); fondos[1 - capa].classList.remove('on');
+      el.style.setProperty('--l1', css3(mezcla(b, [0, 0, 0], .5))); el.style.setProperty('--l2', css3(mezcla(b, [0, 0, 0], .76))); el.style.setProperty('--noche', dia ? 0 : 1); el.style.setProperty('--x', (dia || i ? k * 2 - 1 : -1).toFixed(3));
       cuerpo.innerHTML = `<div class="an-p an-p${i}">${P[i]}</div>`; $$('.an-barras i', el).forEach((x, j) => x.classList.toggle('on', j <= i)); $('.an-nav span', el).textContent = `${i + 1} de ${n}`;
       quien('atras').style.visibility = i ? '' : 'hidden'; quien('sigue').textContent = i < n - 1 ? 'Siguiente' : 'Listo'; el.scrollTop = 0; cuerpo.scrollTop = 0;
       const c = $('.an-cielo', cuerpo), g = $('.an-img', cuerpo);
