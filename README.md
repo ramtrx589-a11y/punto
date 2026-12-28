@@ -13,6 +13,7 @@ Se instala desde Chrome con "Instalar app".
   - `24-estudio` temporizador · `30-dinero` · `31-deudas` · `32-movimientos` · `33-presupuesto` · `34-fijos` · `40-cumples`
   - `08-copias` copias automáticas · `11-paneles` orden de los paneles y próximos 7 días · `25-necesito` calculadora de calificaciones
   - `26-traer-moodle` lee el calendario de Moodle (.ics) · `35-limites` límites por categoría y ritmo del mes · `52-avisos` avisos en el celular
+  - `27-fotos` fotos en las tareas y su visor · `28-una-linea` anotar en una línea · `72-semana` la imagen de tu semana en puntos
   - `06-matriz` la matriz Glyph de Hoy · `07-graficas` línea de puntos, tablas de datos y globos al tocar
   - `50-ajustes` ajustes y respaldo · `60-candado` PIN y huella · `70-resumen` estadísticas · `71-buscar` búsqueda en todo · `90-arranque` arranque y versión nueva
 - `src/comun/agenda.js`: qué hay en cada día. Lo usan la app y `sw.js`, para que los avisos digan lo mismo que ves en Hoy.
@@ -23,8 +24,11 @@ Se instala desde Chrome con "Instalar app".
 
 - `localStorage` (`punto-datos`) e IndexedDB (`punto`, versión 1): tus datos. No subas esa versión: la app anterior ya no podría abrirlos.
 - IndexedDB `punto-copias`: 14 copias del día y 6 de antes de reemplazar o borrar todo. Es otra base, así que una falla ahí no toca tus datos.
+- IndexedDB `punto-fotos`: las fotos de tus tareas, a 1600 px y sin la ubicación que les pone la cámara. La tarea solo guarda sus nombres (`fotos`).
+  Las que ya nadie usa se borran solas al día siguiente, menos las que todavía aparecen en una copia automática.
 - IndexedDB `punto-avisos`: solo cuándo salió el último aviso.
 - Lo nuevo de la versión 6 va en llaves nuevas (`limites`, `finales`, `moodle`, `ajustes.avisos`, `ajustes.paneles`). La versión 5 las conserva.
+- El respaldo «Con fotos» las lleva en una llave aparte (`fotos`). Al cargarlo se pasan a su base y nunca se quedan entre tus datos.
 
 Los avisos usan Periodic Background Sync: solo funcionan con Punto instalado desde Chrome, Chrome elige la hora y deja al menos 12 h entre uno y otro.
 
@@ -34,6 +38,13 @@ Para que abra rápido, lo primero que se dibuja es lo que cabe en la pantalla (l
 Las tarjetas de abajo entran justo después de ese primer dibujo (`trasDibujar` en `02-efectos`, `vHoy` en `10-hoy`).
 La matriz se enciende con una sola animación; punto por punto solo al tocarla o al volver a Hoy.
 En Chrome 123 o más nuevo, `sw.js` registra una ruta fija: la página guardada se lee sin despertar antes el modo sin internet.
+
+## Anotar en una línea
+
+`entender(texto)` en `28-una-linea` recibe «gasté 45 en comida» y devuelve qué es y lo que encontró. Son reglas que corren en el celular, sin internet.
+Lo que el texto no dice no se inventa: Punto propone lo seguro (hoy, tu primera cuenta, tu próxima clase de esa materia) y lo marca aparte,
+y lo que falta sale en rojo. Nunca guarda hasta que tocas el botón. Para dictar se usa el micrófono del teclado.
+Desde la consola se puede probar con `PUNTO.entender('examen de química el viernes')`.
 
 ## Movimiento
 
@@ -46,6 +57,9 @@ Solo se anima `transform`, `opacity`, `clip-path` y `filter`. Con «reducir movi
 | Paneles que se reacomodan | al subirlos, bajarlos u ocultarlos | cuál cambió de lugar | 300 ms |
 | Regla de puntos de la calculadora | al mover la meta | qué tan lejos estás | 180–300 ms |
 | Tarea nueva | al guardarla o traerla de Moodle | dónde quedó | 420 ms |
+| Puntos de la ficha de una línea | al escribir | qué entendió Punto, qué propone y qué falta | 200–350 ms |
+| La foto sale de su miniatura | al tocarla | cuál abriste | 300 ms |
+| La imagen de la semana se enciende | al abrirla o cambiar de semana | que es otra semana | 480 ms |
 | Medidores de límites y ritmo del mes | al entrar a Dinero | cuánto llevas | 300–500 ms cada uno |
 
 La versión 6 quitó la rueda de puntos de Tareas que giraba sin parar: ahora es fija y marca tu avance.
@@ -73,6 +87,7 @@ python pruebas/prueba_v3.py         # deudas, pendientes, buscar, ocultar cantid
 python pruebas/prueba_v4.py         # horario, calificaciones, estudio, presupuesto, fijos, WhatsApp, Calendar, CSV, gestos
 python pruebas/prueba_v5.py http://localhost:8077/ [URL de la v4]   # matriz, transiciones, búsqueda, Resumen, compatibilidad con la v4
 python pruebas/prueba_v6.py http://localhost:8077/ [URL de la v5]   # copias, calculadora, límites, Moodle, avisos, paneles, arranque, compatibilidad con la v5
+python pruebas/prueba_v7.py http://localhost:8077/ [URL de la v6]   # una línea, fotos, respaldo con fotos, tu semana, compatibilidad con la v6
 python pruebas/prueba_actualizacion.py   # que una versión nueva sí llegue a la app instalada (con y sin PIN); no necesita servidor
 ```
 

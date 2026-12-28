@@ -29,9 +29,11 @@
   const txt = (x, n) => (x == null ? '' : String(x)).slice(0, n);
   const num = x => (Number.isFinite(Number(x)) ? Number(x) : 0);
   const fechaOk = x => (typeof x === 'string' && FECHA.test(x) ? x : null);
+  const MAX_FOTOS = 6; // por tarea
   function limpiar(d) {
     d.tareas = d.tareas.filter(t => t && fechaOk(t.fecha)).map(t => ({ ...t, id: idOk(t.id), materia: txt(t.materia, 60), texto: txt(t.texto, 300),
-      tipo: t.tipo === 'examen' ? 'examen' : 'tarea', hecha: !!t.hecha, hechaEn: fechaOk(t.hechaEn), creada: num(t.creada), ...(t.moodle != null && { moodle: txt(t.moodle, 160) }) }));
+      tipo: t.tipo === 'examen' ? 'examen' : 'tarea', hecha: !!t.hecha, hechaEn: fechaOk(t.hechaEn), creada: num(t.creada), ...(t.moodle != null && { moodle: txt(t.moodle, 160) }),
+      ...(t.fotos !== undefined && { fotos: (Array.isArray(t.fotos) ? t.fotos : []).filter(x => typeof x === 'string' && x).map(idOk).slice(0, MAX_FOTOS) }) }));
     d.movs = d.movs.filter(m => m && TIPOS.includes(m.tipo) && fechaOk(m.fecha) && num(m.monto) > 0).map(m => ({ ...m, id: idOk(m.id), monto: num(m.monto), cuenta: m.cuenta == null ? null : idOk(m.cuenta), ...(m.deuda != null && { deuda: idOk(m.deuda) }),
       ...(m.destino != null && { destino: idOk(m.destino) }), ...(m.meta != null && { meta: idOk(m.meta) }), ...(m.categoria != null && { categoria: txt(m.categoria, 40) }),
       nota: txt(m.nota, 120), creado: num(m.creado) }));

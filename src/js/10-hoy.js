@@ -112,7 +112,7 @@
     const ve = $('#ver-enfoque'); if (ve) ve.onclick = abrirEnfoque;
     $$('[data-felicitar]').forEach(b => b.onclick = () => { const p = D.personas.find(x => x.id === b.dataset.felicitar); if (p) felicitar(p); });
     const bq = $('#bloquear'); if (bq) bq.onclick = () => bloquear(false);
-    const rs = $('#respaldar'); if (rs) rs.onclick = respaldar;
+    const rs = $('#respaldar'); if (rs) rs.onclick = hojaRespaldo;
     const ac = $('#actualizar'); if (ac) ac.onclick = () => { vibra(8); ac.disabled = true; ac.textContent = 'Actualizando…'; aplicarNueva(); };
   }
   function ritmo(m) {

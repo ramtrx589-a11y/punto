@@ -16,7 +16,7 @@
   // (2) si llega mientras la usas, queda una tarjeta fija en Hoy y se aplica sola al salir de la app, si no estás editando;
   // (3) si estaba bloqueada, el aviso sale al quitar el PIN. Tus datos no se tocan: se guardan en cada cambio.
   let regSW = null, hayNueva = null;
-  const editando = () => hojaAbierta || escribiendo() || (typeof enfoqueAbierto !== 'undefined' && enfoqueAbierto);
+  const editando = () => hojaAbierta || visorAbierto || eligiendoFoto || tFotos.length > 0 || escribiendo() || (typeof enfoqueAbierto !== 'undefined' && enfoqueAbierto);
   const aplicarNueva = () => { if (hayNueva) { try { hayNueva.postMessage('actualizar'); } catch (e) { /* ya se aplicó */ } } };
   function avisarNueva(w) {
     hayNueva = w;
@@ -65,7 +65,9 @@
       }
     } else if (desdeLocal && (!v || (D.t || 0) > (v.t || 0))) { const t = JSON.stringify(D); espejo(t); escribirBD(JSON.parse(t)); } // la base se quedó atrás (p. ej. se cerró a medio guardar)
     if (!bd && !desdeLocal) aviso('No se pudo abrir el almacenamiento del celular.');
-    arrancar(); setTimeout(copiaDiaria, 1500); // ya con los datos definitivos; en reposo para no estorbar el arranque
+    // un respaldo con fotos cargado en una versión anterior las dejó entre los datos: se pasan a su lugar
+    if (D.fotos) traerFotos(D.fotos).then(n => { if (n >= 0) { delete D.fotos; guardar(); if (n) refrescar(); } });
+    arrancar(); setTimeout(limpiarFotos, 9000); setTimeout(copiaDiaria, 1500); // ya con los datos definitivos; en reposo para no estorbar el arranque
   });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     // se escucha desde el principio: si se registraba después, la versión nueva entraba antes y la página seguía siendo la vieja hasta abrirla otra vez.
@@ -79,4 +81,4 @@
     // al salir de la app (pantalla de inicio, otra app): si hay versión nueva y no estás editando, se instala en segundo plano
     document.addEventListener('visibilitychange', () => { if (document.hidden && hayNueva && !editando()) aplicarNueva(); });
   }
-  window.PUNTO = { get datos() { return D; } }; // para revisar desde la consola
+  window.PUNTO = { get datos() { return D; }, entender, limpiarFotos }; // para revisar desde la consola

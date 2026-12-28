@@ -76,6 +76,7 @@
         ${mapa.frases.length ? `<ul class="frases">${mapa.frases.map(f => `<li>${f}</li>`).join('')}</ul>` : '<p class="vacio">Todavía no hay gastos en estas semanas.</p>'}
         ${mapa.tabla}
       </section>
+      <section class="tarjeta"><h2>Tu semana en puntos <button id="ver-semana">Ver imagen</button></h2><p class="sem-frase">${mayus(fraseSemana(datosSemana(0)))}.</p></section>
       <section class="tarjeta"><h2>Entradas y salidas <span>6 meses</span></h2>
         <div class="leyenda"><span><i class="ley-ent"></i>Entró</span><span><i class="ley-sal"></i>Salió</span></div>
         <div class="graf">${flujo.svg}</div>
@@ -96,6 +97,6 @@
         ${esc0.califs ? `<h3 class="sub-r">Promedio por materia</h3>${esc0.califs}` : ''}
         <h3 class="sub-r">Estudio · ${fmtMin(esc0.totalEst)} en 28 días</h3>${esc0.estudio}
       </section>`;
-    $('#res-volver').onclick = () => ir('hoy');
+    $('#res-volver').onclick = () => ir('hoy'); $('#ver-semana').onclick = hojaSemana;
     if (!menosMov && animar) requestAnimationFrame(() => $$('.linea-pts .lp').forEach(p => p.classList.add('dibuja')));
   }

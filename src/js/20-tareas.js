@@ -30,6 +30,7 @@
         <div class="semana">${'LMMJVSD'.split('').map(l => `<span class="ld" aria-hidden="true">${l}</span>`).join('')}
         ${semana.map(d => { const f = iso(d), ts = pend.filter(t => t.fecha === f), cls = f < hoyS ? 'pasado' : f === hoyS ? 'hoy' : 'futuro';
           return `<span class="d ${cls} ${ts.length ? 'con' : ''} ${ts.some(t => t.tipo === 'examen') ? 'examen' : ''}" ${ts.length ? `aria-label="${d.getDate()}: ${ts.length} pendientes"` : ''}>${d.getDate()}</span>`; }).join('')}</div>
+        <button class="btn-chico a-semana" id="ver-semana">Ver mi semana en puntos</button>
       </section>
       <section class="tarjeta">
         <h2>Materia <button id="ed-materias">Editar</button></h2>
@@ -40,6 +41,7 @@
         <span class="etq">Para cuándo</span>
         <div class="pastillas desliza" id="t-fechas">${fechas.map((d, i) => `<button class="pastilla ${iso(d) === tFecha ? 'sel' : ''}" data-v="${iso(d)}">${i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : `${DIAS_C[d.getDay()]} ${d.getDate()}`}</button>`).join('')}
           <label class="pastilla ${enLista ? '' : 'sel'}" style="position:relative"><span id="t-otra-txt">${enLista ? 'Otra fecha' : cuando(tFecha)}</span><input type="date" id="t-otra" min="${hoyS}" aria-label="Elegir otra fecha" style="position:absolute;inset:0;opacity:0;width:100%"></label></div>
+        <span class="etq">Fotos (opcional)</span>${campoFotos(tFotos)}
         <div class="acciones"><button class="btn" id="t-anotar">Anotar ${tTipo}</button></div>
       </section>
       <section class="tarjeta" id="lista-pend"><h2>Pendientes <button id="traer-moodle">Traer de Moodle</button></h2>
@@ -47,7 +49,7 @@
           : vacioGlifo('tareas', 'No tienes nada pendiente. Cuando anotes algo aparece aquí.')}
       </section>
       ${hechas.length ? `<section class="tarjeta"><details><summary class="tenue" style="cursor:pointer">Entregadas (${nHechas})</summary><div style="margin-top:10px">${hechas.map(filaTarea).join('')}</div></details></section>` : ''}`;
-    $('#moodle').onclick = abrirMoodle; $('#traer-moodle').onclick = hojaTraer; conectarSegmento(); conectarEstudio();
+    $('#moodle').onclick = abrirMoodle; $('#traer-moodle').onclick = hojaTraer; $('#ver-semana').onclick = hojaSemana; conectarFotos($('.fotos', vista), tFotos); conectarSegmento(); conectarEstudio();
     pastillas($('#t-materias'), v => { tMateria = v; });
     $('#t-texto').oninput = e => { tTexto = e.target.value; };
     $('#t-tipo').onclick = e => { const b = e.target.closest('button'); if (!b) return; vibra(5); tTipo = b.dataset.v; $$('#t-tipo button').forEach(x => x.classList.toggle('sel', x === b)); $('#t-anotar').textContent = `Anotar ${tTipo}`; };
@@ -58,25 +60,28 @@
       const texto = $('#t-texto').value.trim();
       if (!tMateria) return error('Elige la materia.');
       if (!texto) { $('#t-texto').focus(); return error('Escribe qué hay que hacer.'); }
-      const id = uid(); D.tareas.push({ id, materia: tMateria, texto, tipo: tTipo, fecha: tFecha, hecha: false, creada: Date.now() });
+      const id = uid(); D.tareas.push({ id, materia: tMateria, texto, tipo: tTipo, fecha: tFecha, hecha: false, creada: Date.now(), ...(tFotos.length && { fotos: tFotos.splice(0) }) });
       guardar(); marcarRecien(id); vibra(12); chispas(e.target); aviso(`Anotada para ${cuando(tFecha)}.`);
       tMateria = null; tTipo = 'tarea'; tTexto = ''; $('#t-texto').blur();
       setTimeout(() => enSeccion('tareas', () => reacomodar(refrescar)), 250);
     };
     conectarTareas();
   }
-  function rachaATiempo() {
-    const hechas = D.tareas.filter(t => t.hecha && t.hechaEn).sort((a, b) => cmp(b.hechaEn, a.hechaEn) || b.creada - a.creada); let n = 0;
+  // hasta: para la semana pasada, la racha que llevabas al terminar
+  function rachaATiempo(hasta) {
+    const hechas = D.tareas.filter(t => t.hecha && t.hechaEn && (!hasta || t.hechaEn <= hasta)).sort((a, b) => cmp(b.hechaEn, a.hechaEn) || b.creada - a.creada); let n = 0;
     for (const t of hechas) { if (t.hechaEn <= t.fecha) n++; else break; }
     return n;
   }
   const filaTarea = t => `<div class="tarea ${t.hecha ? 'hecha' : ''}${esRecien(t.id)}" data-id="${t.id}"><button class="palomita ${t.hecha ? 'on' : ''}" aria-label="${t.hecha ? 'Marcar como pendiente' : 'Marcar como entregada'}" aria-pressed="${t.hecha}">${PALOMITA}</button>
-    <div><span class="materia">${esc(t.materia)}${t.tipo === 'examen' ? '<span class="marca-examen">examen</span>' : ''}</span><p>${esc(t.texto)}</p></div><button class="mas-op" aria-label="Opciones">⋯</button></div>`;
+    <div><span class="materia">${esc(t.materia)}${t.tipo === 'examen' ? '<span class="marca-examen">examen</span>' : ''}</span><p>${esc(t.texto)}</p>${filaFotos(t)}</div><button class="mas-op" aria-label="Opciones">⋯</button></div>`;
   function conectarTareas() {
+    if ($('.fotos-fila', vista)) pintarMinis(vista);
     vista.onclick = e => {
       const fila = e.target.closest('.tarea'); if (!fila) return;
       const t = D.tareas.find(x => x.id === fila.dataset.id); if (!t) return;
-      const b = e.target.closest('.palomita');
+      const b = e.target.closest('.palomita'), foto = e.target.closest('[data-foto]');
+      if (foto) return abrirVisor(t.fotos, foto.dataset.foto, foto, () => { guardar(); enSeccion('tareas', refrescar); }, t.materia);
       if (b) {
         if (b.disabled) return; b.disabled = true;
         t.hecha = !t.hecha; t.hechaEn = t.hecha ? hoyIso() : null; guardar();
@@ -91,9 +96,12 @@
   }
   function hojaTarea(t) {
     abrirHoja(`<h3>${esc(t.materia)}</h3><p class="tenue" style="margin:0 0 14px">${t.tipo === 'examen' ? 'Examen' : 'Tarea'} para ${cuando(t.fecha)}</p>
-      <span class="etq">Qué hay que hacer</span><textarea class="campo" id="e-texto" rows="3" maxlength="300">${esc(t.texto)}</textarea>
-      <span class="etq">Fecha de entrega</span><input class="campo" type="date" id="e-fecha" value="${t.fecha}">
+      <span class="etq" id="e-texto-q">Qué hay que hacer</span><textarea class="campo" id="e-texto" aria-labelledby="e-texto-q" rows="3" maxlength="300">${esc(t.texto)}</textarea>
+      <span class="etq" id="e-fecha-q">Fecha de entrega</span><input class="campo" type="date" id="e-fecha" aria-labelledby="e-fecha-q" value="${t.fecha}">
+      <span class="etq">Fotos</span>${campoFotos(t.fotos || [])}
       <div class="acciones"><button class="btn" id="e-guardar">Guardar cambios</button><button class="btn sec" id="e-cal">Agregar a Google Calendar</button><button class="btn peligro" id="e-borrar">Borrar</button></div>`, c => {
+      const fotos = (t.fotos || []).slice(); // se guardan en cuanto las tomas: la cámara puede cerrar Punto
+      conectarFotos($('.fotos', c), fotos, () => { t.fotos = fotos.slice(); guardar(); enSeccion('tareas', refrescar); }, t.materia);
       $('#e-cal', c).onclick = () => abrirCalendario({ titulo: `${t.tipo === 'examen' ? 'Examen' : 'Entregar'}: ${t.materia}`, fecha: t.fecha, detalles: t.texto });
       $('#e-guardar', c).onclick = () => { const tx = $('#e-texto', c).value.trim(), f = $('#e-fecha', c).value; if (!tx || !f) return error('Falta el texto o la fecha.'); t.texto = tx; t.fecha = f; guardar(); vibra(10); cerrarHoja(); refrescar(); };
       $('#e-borrar', c).onclick = () => { const i = D.tareas.indexOf(t); if (i < 0) return; D.tareas.splice(i, 1); guardar(); cerrarHoja(); refrescar();

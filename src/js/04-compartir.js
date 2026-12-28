@@ -11,7 +11,7 @@
   // guarda un archivo: en el celular abre "Compartir" (Drive, WhatsApp…); si no se puede, lo descarga
   async function compartirArchivo(nombre, contenido, tipo, titulo) {
     const blob = new Blob([contenido], { type: tipo }), archivo = new File([blob], nombre, { type: tipo });
-    if (navigator.canShare && navigator.canShare({ files: [archivo] })) { await navigator.share({ files: [archivo], title: titulo || nombre }); return; }
+    if (navigator.canShare && navigator.canShare({ files: [archivo] })) try { await navigator.share({ files: [archivo], title: titulo || nombre }); return; } catch (e) { if (e.name !== 'NotAllowedError') throw e; } // muy pesado para compartirlo: se descarga
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
   // todos los movimientos en CSV para abrirlos en Excel o Google Sheets (el BOM hace que los acentos salgan bien)
@@ -34,9 +34,12 @@
   function recibirCompartido(texto) {
     texto = String(texto || '').trim().slice(0, 300); if (!texto) return;
     const cantidad = (texto.match(/\$\s?(\d[\d,]*(?:\.\d{1,2})?)/) || [])[1];
+    const r = entender(texto), hay = [r.materia, r.fecha && cuando(r.fecha), r.monto && pesosReal(r.monto), r.categoria, r.quien].filter(Boolean); // si trae datos claros, Punto ofrece llenarlos
     abrirHoja(`<h3>Guardar en Punto</h3><p class="compartido">${esc(texto)}</p>
+      ${hay.length ? `<button class="btn-linea" id="c-linea"><span><b>${QUE.find(x => x[0] === r.que)[1]}</b><small>${esc(hay.join(' · '))}</small></span><span>Revisar</span></button>` : ''}
       <div class="opciones-mas entra"><button data-c="tarea"><span class="dot">✓</span>Tarea de la prepa</button><button data-c="pendiente"><span class="dot">○</span>Pendiente</button>
       <button data-c="gasto"><span class="dot rojo">−$</span>Gasto${cantidad ? ` de $${esc(cantidad)}` : ''}</button><button data-c="deuda"><span class="dot">⇄</span>Préstamo o deuda</button></div>`, c => {
+      if ($('#c-linea', c)) $('#c-linea', c).onclick = () => { cerrarHoja(); setTimeout(() => hojaMas(texto), 340); };
       c.querySelector('.opciones-mas').onclick = e => {
         const b = e.target.closest('[data-c]'); if (!b) return; cerrarHoja();
         setTimeout(() => {

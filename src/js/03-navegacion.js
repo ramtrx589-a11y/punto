@@ -5,7 +5,7 @@
   function historial() {
     clearTimeout(tHist);
     tHist = setTimeout(() => {
-      const t = (seccion && seccion !== 'hoy' ? 1 : 0) + (enfoqueAbierto ? 1 : 0) + (hojaAbierta ? 1 : 0);
+      const t = (seccion && seccion !== 'hoy' ? 1 : 0) + (enfoqueAbierto ? 1 : 0) + (hojaAbierta ? 1 : 0) + (visorAbierto ? 1 : 0);
       if (t > prof) while (prof < t) { prof++; history.pushState({ p: prof }, ''); }
       else if (t < prof) { ignorarPop++; ignorarHasta = Date.now() + 1000; history.go(t - prof); prof = t; }
     }, 0);
@@ -14,7 +14,7 @@
     if (ignorarPop && Date.now() < ignorarHasta) { ignorarPop--; return; }
     ignorarPop = 0; prof = (e.state && e.state.p) || 0;
     if (bloqueada) return;
-    if (hojaAbierta) cerrarHoja(); else if (enfoqueAbierto) cerrarEnfoque(); else if (seccion !== 'hoy') ir('hoy'); else historial();
+    if (visorAbierto) cerrarVisor(); else if (hojaAbierta) cerrarHoja(); else if (enfoqueAbierto) cerrarEnfoque(); else if (seccion !== 'hoy') ir('hoy'); else historial();
   });
 
   // ---------- hoja de abajo ----------
@@ -162,12 +162,7 @@
     if (b.dataset.ir === seccion) { scrollTo({ top: 0, behavior: menosMov ? 'auto' : 'smooth' }); return; }
     vibra(6); ir(b.dataset.ir);
   });
-  $('#btn-mas').onclick = () => { vibra(8); abrirHoja(`<h3>¿Qué anotas?</h3><div class="opciones-mas entra">
-      <button data-n="salida"><span class="dot rojo">−$</span>Gasto</button><button data-n="entrada"><span class="dot">+$</span>Entrada</button>
-      <button data-n="tarea"><span class="dot">✓</span>Tarea</button><button data-n="pendiente"><span class="dot">○</span>Pendiente</button>
-      <button data-n="deuda"><span class="dot">⇄</span>Préstamo o deuda</button><button data-n="cumple"><span class="dot">*</span>Cumpleaños</button>
-      <button data-n="calif"><span class="dot">10</span>Calificación</button><button data-n="estudiar"><span class="dot">25</span>Estudiar</button></div>`,
-    c => c.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; cerrarHoja(); setTimeout(() => nuevo(b.dataset.n), 340); })); };
+  $('#btn-mas').onclick = () => { vibra(8); hojaMas(); };
   function nuevo(que) {
     if (que === 'salida' || que === 'entrada') hojaMov({ tipo: que });
     else if (que === 'tarea') { tLista = 'prepa'; if (seccion === 'tareas') refrescar(); else ir('tareas'); setTimeout(() => { const t = $('#t-texto'); if (t) { t.focus(); t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, 140); }

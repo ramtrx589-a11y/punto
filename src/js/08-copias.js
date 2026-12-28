@@ -44,7 +44,7 @@
   // pone otros datos en lugar de los de ahora (respaldo o copia); el candado que tienes puesto se queda como está
   function reemplazarDatos(v) {
     const { pin, huella } = D.ajustes; D = normalizar(JSON.parse(JSON.stringify(v))); Object.assign(D.ajustes, { pin, huella });
-    guardar(); tMateria = null; tTexto = ''; peTexto = ''; mesVer = null; aplicarLetra();
+    guardar(); tMateria = null; tTexto = ''; tFotos.length = 0; peTexto = ''; mesVer = null; aplicarLetra();
   }
   const cuandoCopia = c => `${c.dia === hoyIso() ? 'Hoy' : c.dia === iso(masDias(hoyD(), -1)) ? 'Ayer' : larga(deIso(c.dia))}, ${horaDe(c.t)}`;
   const queTrae = d => [['tareas', 'tarea', 'tareas'], ['movs', 'movimiento', 'movimientos'], ['deudas', 'deuda', 'deudas'], ['pendientes', 'pendiente', 'pendientes'], ['personas', 'cumpleaños', 'cumpleaños'], ['calificaciones', 'calificación', 'calificaciones']]
