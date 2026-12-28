@@ -1,12 +1,13 @@
-/* Punto — estilo del Nothing Phone: negro, blanco, un rojo, y números en matriz de puntos.
+/* Punto — negro, blanco y un solo rojo, con números en matriz de puntos. Versión 11: el espacio, en su versión mínima.
+   El rojo marca nada más hoy, lo que sigue o lo urgente. Si algo nuevo necesita destacar, que sea por tamaño o por espacio, no por color.
    Versión 5: capas finas con filo de luz, barra flotante, transiciones entre secciones y Resumen. Versión 8: el cielo de Hoy y Tu año. */
 @font-face { font-family: "Doto"; src: url("fuentes/doto-punto.woff2") format("woff2"); font-weight: 900; font-display: swap; }
 
 :root {
-  --negro: #000; --sup: #101113; --sup2: #1a1b1e; --linea: #2a2b30; --texto: #f4f4f5; --tenue: #a1a4ab;
-  --rojo: #ff4248; --rojo-punto: #d71921; --blanco: #fff;
+  --negro: #000; --sup: #0b0b0d; --sup2: #18191c; --linea: #2a2b30; --orilla: rgba(255, 255, 255, .1); --texto: #f4f4f5; --tenue: #a1a4ab;
+  --rojo: #ff4248; --rojo-punto: #e2232b; --va: rgb(11, 11, 13); --vb: rgb(11, 11, 13); --blanco: #fff;
   --radio: 28px; --radio-int: 20px; --pastilla: 999px;
-  --filo: inset 0 1px 0 rgba(255, 255, 255, .06);
+  --filo: 0 0 #0000;
   --abajo: calc(112px + env(safe-area-inset-bottom));
   --sube: cubic-bezier(.2, .9, .2, 1);
   --rebote: cubic-bezier(.34, 1.56, .64, 1);
@@ -31,7 +32,7 @@ main { padding: calc(18px + env(safe-area-inset-top)) 16px var(--abajo); max-wid
 .cab h1 { margin: 0; font-size: 32px; line-height: 1.1; font-weight: 750; letter-spacing: -.025em; }
 .cab p { margin: 4px 0 0; color: var(--tenue); font-size: 16px; }
 .cab-btns { display: flex; gap: 8px; }
-.tarjeta { background: var(--sup); border-radius: var(--radio); padding: 20px; margin-bottom: 12px; box-shadow: var(--filo); border: 1px solid rgba(255, 255, 255, .035); }
+.tarjeta { background: var(--sup); border-radius: 24px; padding: 22px; margin-bottom: 14px; box-shadow: var(--filo); border: 1px solid var(--orilla); }
 .tarjeta h2 { margin: 0 0 14px; font-size: 15px; font-weight: 600; color: var(--tenue); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .tarjeta h2 a, .tarjeta h2 button { color: var(--texto); font-weight: 600; background: var(--sup2); border: 0; padding: 6px 14px; border-radius: 99px; font-size: 14px; transition: transform .35s var(--resorte), background .2s; }
 .tarjeta h2 button:active { transform: scale(.94); background: var(--linea); }
@@ -113,27 +114,21 @@ textarea.campo { resize: none; min-height: 84px; }
 .portada-saludo { margin: 8px 0 0; font-size: 17px; max-width: 34ch; }
 
 /* ---------- Hoy: widgets ---------- */
-.widgets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+/* un dibujo arriba a la derecha, un número y una línea de texto. Nada más. */
+.widgets { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 6px 0 14px; }
 .widget {
-  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 168px; padding: 16px 18px 18px;
-  border: 1px solid rgba(255, 255, 255, .035); border-radius: 26px; background: var(--sup); box-shadow: var(--filo); text-align: left; overflow: hidden;
-  transition: transform .45s var(--resorte), background .2s;
+  position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 198px; padding: 20px;
+  border: 1px solid var(--orilla); border-radius: 24px; background: linear-gradient(var(--va), var(--vb)); text-align: left; overflow: hidden; transition: transform .45s var(--resorte), border-color .2s;
 }
-.widget:active { transform: scale(.96); background: var(--sup2); transition-duration: .15s; }
+.widget:active { transform: scale(.97); border-color: rgba(255, 255, 255, .3); transition-duration: .15s; }
+.w-lugar { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
 .widget.ancho { grid-column: 1 / -1; min-height: 0; }
-.w-et { font-size: 14px; color: var(--tenue); }
-.w-num { font-size: 68px; line-height: .82; margin-top: auto; }
-.widget small { font-size: 14px; line-height: 1.3; color: var(--tenue); }
+.w-et { font-size: 15px; color: var(--tenue); }
+.w-num { font-size: 64px; line-height: .82; margin-top: auto; }
+.w-num > i { margin-left: 3px; font: 600 24px system-ui, "Roboto", "Segoe UI", sans-serif; }
+.widget small { font-size: 14px; line-height: 1.35; color: var(--tenue); }
 .widget small b { color: var(--texto); font-weight: 600; }
-.w-dinero { font-size: 46px; line-height: 1; margin: 4px 0 2px; overflow-wrap: anywhere; }
-.w-meta { flex-direction: row; align-items: center; gap: 16px; }
-.w-meta .anillo { width: 72px; height: 72px; flex: none; }
-.w-meta b { display: block; font-size: 18px; }
-.puntos7 { display: flex; gap: 7px; margin-top: 4px; }
-.puntos7 i { width: 8px; height: 8px; border-radius: 50%; background: var(--linea); }
-.puntos7 i.con { background: var(--blanco); }
-.puntos7 i.ex { background: var(--rojo-punto); }
-.puntos7 i.hoy { outline: 1.5px solid var(--tenue); outline-offset: 2px; }
+.w-dinero { font-size: 46px; line-height: 1; margin: 0; overflow-wrap: anywhere; }
 
 .mini-lista { list-style: none; margin: 0; padding: 0; }
 .mini-lista li { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid var(--linea); }
@@ -385,7 +380,7 @@ html[data-letra="grande"] body { zoom: 1.12; }
 .portada-clase .vivo { display: inline-block; vertical-align: middle; margin: -2px 10px 0 0; }
 .vivo { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--rojo-punto); animation: vivo 1.6s ease-out infinite; }
 .vivo.apagado { background: var(--tenue); animation: none; }
-@keyframes vivo { 0% { box-shadow: 0 0 0 0 rgba(215, 25, 33, .6); } 80%, 100% { box-shadow: 0 0 0 9px rgba(215, 25, 33, 0); } }
+@keyframes vivo { 0% { box-shadow: 0 0 0 0 rgba(226, 35, 43, .6); } 80%, 100% { box-shadow: 0 0 0 9px rgba(226, 35, 43, 0); } }
 .hoy-cumple .whats { margin-top: 14px; }
 @supports (animation-timeline: scroll()) {
   .portada::before { animation: paralaje linear both; animation-timeline: scroll(root); animation-range: 0 320px; }
@@ -526,11 +521,12 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 .con-hoja .titulo-fijo, #candado:not([hidden]) ~ .titulo-fijo { opacity: 0; }
 
 /* ---------- el cielo de Hoy ---------- */
-/* Llega de orilla a orilla y la loma de enfrente es la misma página negra: la fecha queda debajo, sobre negro. */
-.portada { justify-items: start; text-align: left; padding: 0 6px 20px; }
+/* Llega de orilla a orilla y termina en la orilla del planeta: la fecha queda debajo, sobre la misma página negra. */
+.portada { justify-items: start; text-align: left; padding: 0 6px 28px; }
 .portada::before { display: none; }
 .portada-btns { z-index: 2; top: -6px; right: -4px; }
-.portada-btns .icono-btn { background: rgba(0, 0, 0, .34); border-color: rgba(255, 255, 255, .16); }
+.portada-btns { gap: 2px; }
+.portada-btns .icono-btn { background: none; border-color: transparent; }
 .cielo { position: relative; justify-self: stretch; margin: calc(-18px - env(safe-area-inset-top)) -22px 0; padding-top: calc(4px + env(safe-area-inset-top)); overflow: hidden; background: linear-gradient(var(--ca), var(--cb) 84%); cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; outline-offset: -5px; }
 .cielo-arco { position: relative; width: min(100%, 460px); aspect-ratio: 400 / 250; margin: 0 auto; }
 .cielo-arco > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -548,8 +544,8 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 .brazo.luna { transform: rotate(var(--luna)); }
 .astro { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; }
 .sol .astro { background: var(--rojo-punto); }
-.sol .astro::before { content: ""; position: absolute; inset: -20px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 96, 72, .5) 30%, rgba(255, 96, 72, 0) 70%); animation: halo 5s ease-in-out infinite; }
-.sol .astro::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #e2232b; }
+.sol .astro::before { content: ""; position: absolute; inset: -20px; border-radius: 50%; background: radial-gradient(circle, rgba(226, 35, 43, .42) 30%, rgba(226, 35, 43, 0) 70%); animation: halo 5s ease-in-out infinite; }
+.sol .astro::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--rojo-punto); }
 @keyframes halo { 50% { transform: scale(1.22); opacity: .6; } }
 .luna .astro { transform: rotate(calc(var(--luna) * -1)); }
 .luna .astro svg { display: block; width: 100%; height: 100%; }
@@ -562,7 +558,15 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
   radial-gradient(circle at 60% 14%, #ffffffc0 .9px, transparent 1.5px), radial-gradient(circle at 69% 40%, #ffffff90 .8px, transparent 1.4px), radial-gradient(circle at 78% 34%, #fff 1.1px, transparent 1.7px),
   radial-gradient(circle at 88% 52%, #ffffffb0 .9px, transparent 1.5px), radial-gradient(circle at 95% 38%, #ffffffc0 .9px, transparent 1.5px), radial-gradient(circle at 5% 74%, #ffffff90 .8px, transparent 1.4px); }
 .lomas { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 29.6%; }
-.l1 { fill: var(--l1); } .l2 { fill: var(--l2); } .l3 { fill: #000; }
+.l3 { fill: #000; }
+.limbo { fill: none; stroke: rgba(255, 255, 255, .4); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+/* atrás del horizonte: la luz sale de donde está el sol (o la luna), y hay estrellas chicas todo el día */
+:is(.cielo, .escena, .can-cielo, .enf-cielo)::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; --gx: calc(50% + 46% * sin(var(--sol))); background:
+  radial-gradient(62% 58% at var(--gx) 88%, rgb(var(--halo)), transparent),
+  radial-gradient(circle at 12% 40%, #ffffff8c .6px, transparent 1.1px), radial-gradient(circle at 29% 20%, #ffffff70 .6px, transparent 1.1px), radial-gradient(circle at 47% 11%, #ffffff8c .6px, transparent 1.1px),
+  radial-gradient(circle at 63% 25%, #ffffff70 .6px, transparent 1.1px), radial-gradient(circle at 84% 18%, #ffffff8c .6px, transparent 1.1px), radial-gradient(circle at 93% 47%, #ffffff70 .6px, transparent 1.1px); }
+.cielo.es-noche::before, .noche :is(.escena, .can-cielo)::before { --gx: calc(50% + 46% * sin(var(--luna))); }
+.enf-cielo::before { --gx: 50%; }
 /* al recorrer el día, la hora ocupa el lugar de la constelación */
 .cielo-lee { position: absolute; left: 0; right: 0; top: 45%; margin: 0; text-align: center; color: #fff; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .3s var(--sube); pointer-events: none; }
 .cielo-lee b { display: block; font-size: 44px; line-height: .9; letter-spacing: 0; }
@@ -586,23 +590,30 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 @keyframes cons { from { opacity: 0; } }
 
 /* ---------- widgets de Hoy (bento) ---------- */
-.w-dinero-c .w-fila { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; width: 100%; }
-.w-dinero-c .w-dinero { margin: 4px 0 0; }
+.w-dinero-c { gap: 10px; padding-top: 22px; }
+.w-dinero-c .w-fila { display: block; width: 100%; margin-top: 16px; }
+/* la línea del saldo sale de lo oscuro, para no pasar por atrás del texto */
+.w-dinero-c .w-lugar { -webkit-mask-image: linear-gradient(90deg, transparent 32%, #000 66%); mask-image: linear-gradient(90deg, transparent 32%, #000 66%); }
 .w-pres { display: block; width: 100%; height: 4px; margin-top: 4px; border-radius: 4px; background: var(--sup2); overflow: hidden; }
 .w-pres i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--blanco); transition: width .9s var(--sube); }
 .w-pres i.r { background: var(--rojo-punto); }
-.w-meta { flex-direction: column; align-items: flex-start; gap: 10px; }
-.w-meta .anillo { width: 64px; height: 64px; }
-.w-meta .anillo text { font-size: 19px; }
-.w-meta b { display: block; font-size: 17px; line-height: 1.2; }
-.w-barras { display: grid; grid-template-columns: repeat(7, 1fr); align-items: end; gap: 5px; width: 100%; height: 34px; margin-top: 2px; }
-.w-barras i { height: calc(4px + var(--h) * 30px); border-radius: 4px; background: var(--linea); transform-origin: bottom; animation: crece .6s var(--sube) both; animation-delay: calc(var(--k) * 45ms + .15s); }
+/* la ladera se borra antes de llegar al texto */
+.w-meta .w-lugar { -webkit-mask-image: linear-gradient(#000 26%, transparent 44%); mask-image: linear-gradient(#000 26%, transparent 44%); }
+.w-barras { position: absolute; top: 20px; right: 20px; display: grid; grid-template-columns: repeat(7, 4px); align-items: end; gap: 4px; height: 34px; }
+.w-barras i { height: calc(4px + var(--h) * 30px); border-radius: 4px; background: rgba(255, 255, 255, .24); transform-origin: bottom; animation: crece .6s var(--sube) both; animation-delay: calc(var(--k) * 45ms + .15s); }
 .w-barras i.con { background: #d9dade; }
 .w-barras i.hoy { background: var(--rojo-punto); }
-.w-mes-pts { display: grid; grid-template-columns: repeat(16, 1fr); gap: 6px; width: 100%; margin: 6px 0 2px; }
-.w-mes-pts i { aspect-ratio: 1; border-radius: 50%; background: var(--sup2); animation: enciende .32s var(--sube) both; animation-delay: calc(var(--k) * 14ms + .1s); }
-.w-mes-pts i.h1 { background: #55585f; } .w-mes-pts i.h2 { background: #c9cbd0; } .w-mes-pts i.h3 { background: var(--rojo-punto); }
-.quieta .w-barras i, .quieta .w-mes-pts i { animation: none; }
+/* Tu mes: cada estrella es un día, del centro (el día 1) hacia afuera; entre más brilla, más gastaste. La roja es la de más gasto y el aro es hoy. */
+.w-mes { gap: 4px; }
+.w-mes-pts { position: relative; display: block; width: 100%; max-width: 420px; aspect-ratio: 2.15; margin: 0 auto 8px; animation: nace .8s .05s var(--sube) both; }
+.w-mes-pts svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.w-mes-pts path { fill: none; stroke: rgba(255, 255, 255, .13); stroke-width: 1; }
+.w-mes-pts i { position: absolute; left: var(--x); top: var(--y); width: var(--d); height: var(--d); margin: calc(var(--d) / -2); border-radius: 50%; }
+.w-mes-pts .h0 { --d: 3px; background: #6d7078; } .w-mes-pts .h1 { --d: 5px; background: #b9bbc1; } .w-mes-pts .h2 { --d: 7px; background: #fff; } .w-mes-pts .h3 { --d: 9px; background: var(--rojo-punto); }
+.w-mes-pts .hoy { outline: 1.5px solid #fff; outline-offset: 3px; }
+/* se forma del centro hacia afuera, en el orden de los días: una sola animación en lugar de una por punto */
+@keyframes nace { from { clip-path: ellipse(0 0 at 50% 50%); } to { clip-path: ellipse(74% 80% at 50% 50%); } }
+.quieta .w-barras i, .quieta .w-mes-pts { animation: none; }
 
 /* ---------- línea de puntos ---------- */
 .linea-pts { overflow: visible; }
@@ -709,7 +720,7 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 .icono-btn { background: rgba(255, 255, 255, .02); }
 
 @media (prefers-reduced-motion: reduce) {
-  .w-barras i, .w-mes-pts i, .heat circle, .barras rect, .mini-barras i, .linea-pts, .tip { animation: none !important; }
+  .w-barras i, .w-mes-pts, .heat circle, .barras rect, .mini-barras i, .linea-pts, .tip { animation: none !important; }
   .con-hoja #vista { transform: none; }
 }
 
@@ -926,12 +937,12 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 .sem-frase { margin: 0; }
 
 /* ---------- tu año en Punto ---------- */
-.anio-aviso { position: relative; display: flex; align-items: center; gap: 4px; margin: 0 0 10px; padding: 6px 8px 6px 6px; border-radius: 26px; background: linear-gradient(100deg, #10122a, #4a1f38 78%, #7a3030); overflow: hidden; }
+.anio-aviso { position: relative; display: flex; align-items: center; gap: 4px; margin: 0 0 10px; padding: 6px 8px 6px 6px; border-radius: 26px; border: 1px solid var(--orilla); background: var(--sup); overflow: hidden; }
 .anio-abre { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px; border: 0; border-radius: 20px; background: none; text-align: left; transition: transform .35s var(--resorte); }
 .anio-abre:active { transform: scale(.97); }
-.anio-abre > i { flex: none; width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 50% 100%, #e2232b 22%, transparent 24%), repeating-radial-gradient(circle at 50% 100%, transparent 0 5px, rgba(255, 255, 255, .75) 5px 6px, transparent 6px 9px); -webkit-mask-image: linear-gradient(#000 86%, transparent 87%); mask-image: linear-gradient(#000 86%, transparent 87%); }
+.anio-abre > i { flex: none; width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 50% 100%, var(--rojo-punto) 22%, transparent 24%), repeating-radial-gradient(circle at 50% 100%, transparent 0 5px, rgba(255, 255, 255, .75) 5px 6px, transparent 6px 9px); -webkit-mask-image: linear-gradient(#000 86%, transparent 87%); mask-image: linear-gradient(#000 86%, transparent 87%); }
 .anio-abre b { display: block; font-size: 18px; line-height: 1.2; }
-.anio-abre small { color: #d9d3dc; font-size: 14px; }
+.anio-abre small { color: var(--tenue); font-size: 14px; }
 .anio-aviso .icono-btn { flex: none; border-color: transparent; }
 .anio-res > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .con-anio body { overflow: hidden; }
@@ -943,7 +954,7 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 .an-fondo .cielo-estrellas { transition: opacity .7s ease; }
 .an-fondo .lomas { height: 17%; }
 /* el sol del año recorre el horizonte: sale en la primera pantalla y se mete en la última */
-.an-sol { position: absolute; left: 50%; bottom: 6%; width: 54px; height: 54px; margin: 0 -27px; border-radius: 50%; background: #e2232b; box-shadow: 0 0 60px 18px rgba(255, 96, 72, .35); transform: translate(calc(var(--x) * 36vw), calc((var(--x) * var(--x) - 1) * 9vh + 40px)); transition: transform .9s var(--sube); }
+.an-sol { position: absolute; left: 50%; bottom: 6%; width: 54px; height: 54px; margin: 0 -27px; border-radius: 50%; background: var(--rojo-punto); box-shadow: 0 0 60px 14px rgba(226, 35, 43, .3); transform: translate(calc(var(--x) * 36vw), calc((var(--x) * var(--x) - 1) * 9vh + 40px)); transition: transform .9s var(--sube); }
 .an-arriba { position: relative; display: flex; align-items: center; gap: 12px; padding: calc(12px + env(safe-area-inset-top)) 16px 0; }
 .an-barras { flex: 1; display: flex; gap: 5px; }
 .an-barras i { flex: 1; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .3); overflow: hidden; }
@@ -969,7 +980,7 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 .an-meses span { display: grid; grid-template-rows: 18px 92px auto; justify-items: center; align-items: end; text-align: center; }
 .an-meses small { font-size: 13px; line-height: 1; padding-bottom: 4px; align-self: end; }
 .an-meses i { width: 100%; height: calc(4px + var(--h) * 88px); border-radius: 6px; background: rgba(255, 255, 255, .82); transform-origin: bottom; animation: crece .6s var(--sube) both; animation-delay: calc(var(--k) * 40ms + .15s); }
-.an-meses .r i { background: #e2232b; }
+.an-meses .r i { background: var(--rojo-punto); }
 .an-meses em { font-style: normal; font-size: 13px; margin-top: 5px; }
 .an-cons { display: block; width: 100%; height: auto; margin-top: 16px; overflow: visible; }
 .an-cons g path { fill: #fff; transform: scale(9); animation: an-estrella .45s var(--sube) both; animation-delay: calc(var(--k) * 60ms + .2s); }
@@ -986,26 +997,22 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 /* Al abrir la app el contenido se ve desde el primer cuadro: solo se acomoda (transform).
    Antes eran unas 200 a la vez, una por punto, y todo empezaba transparente. */
 #vista.primera > .widgets { animation: llega .42s var(--sube) both; }
-.primera .w-mes-pts i, .primera .w-barras i { animation: none; }
-.primera .w-mes-pts { animation: dibuja .5s .1s var(--sube) both; }
+.primera .w-barras i { animation: none; }
 @keyframes llega { from { transform: translateY(16px); } }
 #candado.ya { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
   #una-campos .una-f, .foto.llega img, .foto.espera::after, #visor, #anio, .an-meses i, .an-cons g path { animation: none !important; }
-  #vista.primera > .widgets, .brazo, .lomas, .cons, .sol .astro::before, .primera .w-mes-pts, .recien, .recien::before, .medidor .on, .ritmo, .copias-tira i.on::after, .antes-despues > i { animation: none !important; }
+  #vista.primera > .widgets, .brazo, .lomas, .cons, .sol .astro::before, .recien, .recien::before, .medidor .on, .ritmo, .copias-tira i.on::after, .antes-despues > i { animation: none !important; }
   .regla i::after, .ag-marca { transition: none !important; }
 }
 
 /* =================== versión 9 =================== */
 /* ---------- paisajes: cada sección es otro lugar bajo el mismo cielo ---------- */
-/* Las tarjetas agarran un poco de la luz del horizonte en su filo de arriba */
-:root { --filo: inset 0 1px 0 rgba(255, 255, 255, .06); }
-@supports (color: color-mix(in srgb, red, blue)) { :root { --filo: inset 0 1px 0 color-mix(in srgb, var(--luz, #555) 34%, transparent); } }
 .escena { position: relative; isolation: isolate; margin: calc(-18px - env(safe-area-inset-top)) -16px 0; padding: calc(18px + env(safe-area-inset-top)) 0 0; overflow: hidden; background: linear-gradient(var(--ca), var(--cb) 88%); color: #fff; }
 .escena .cab { position: relative; z-index: 2; margin: 10px 22px 0; }
 .escena .cab p { color: rgba(255, 255, 255, .9); }
-.escena .cab :is(.btn-chico, .icono-btn) { background: rgba(0, 0, 0, .36); border-color: rgba(255, 255, 255, .16); color: #fff; }
+.escena .cab :is(.btn-chico, .icono-btn) { background: rgba(0, 0, 0, .3); border-color: rgba(255, 255, 255, .2); color: #fff; }
 .escena .saldo-total { position: relative; z-index: 2; margin: 14px 22px -30px; pointer-events: none; }
 .esc-lienzo { position: relative; width: min(100%, 460px); aspect-ratio: 400 / 168; margin: 0 auto; }
 #lienzo { cursor: ew-resize; touch-action: pan-y; outline: none; }
@@ -1024,26 +1031,26 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 
 /* estrellas de Tareas */
 .es-t { fill: #fff; } .es-t.tarde { fill: none; stroke: #fff; stroke-width: .18; }
-.es-ex { fill: #d71921; }
+.es-ex { fill: var(--rojo-punto); }
 .hilo { fill: none; stroke: rgba(255, 255, 255, .6); stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 0 4; }
-/* pueblo y ciudad */
-.casa { fill: var(--casa); } .techo { fill: none; stroke: var(--m1); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.ventana { fill: rgba(255, 255, 255, .15); } .ventana.si { fill: #ffdf9e; }
-.brillo { fill: #ffcf7a; opacity: .16; }
-.antena { stroke: rgba(255, 255, 255, .6); stroke-width: 1.4; }
-.abajo { fill: #e2232b; stroke: rgba(255, 255, 255, .85); stroke-width: 1.2; }
+/* base lunar y ciudad: contorno fino y ventanas blancas cuando hay algo hecho */
+.casa { fill: #000; stroke: var(--casa); stroke-width: 1.3; }
+.ventana { fill: rgba(255, 255, 255, .13); } .ventana.si { fill: #fff; }
+.antena { stroke: rgba(255, 255, 255, .6); stroke-width: 1.3; }
+.abajo { fill: var(--rojo-punto); }
 /* montañas */
-.monte { fill: var(--m1); } .sombra { fill: var(--m2); } .nieve { fill: #f4f4f5; }
-.raya { fill: none; stroke: rgba(255, 255, 255, .7); stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 0 5; }
+.monte { fill: #000; stroke: var(--m1); stroke-width: 1.3; stroke-linejoin: round; } .nieve { fill: #f4f4f5; }
+.widget .monte { fill: none; } .widget :is(.monte, .asta, .g4) { vector-effect: non-scaling-stroke; }
+.raya { fill: none; stroke: rgba(255, 255, 255, .7); stroke-width: 1.3; stroke-linecap: round; stroke-dasharray: 0 5; }
 .raya-t { fill: #fff; font-size: 12px; font-weight: 650; }
-.asta { stroke: #fff; stroke-width: 1.8; } .bandera { fill: #e2232b; }
-/* mar */
-.mar3 { fill: var(--agua); opacity: .5; } .mar1 { fill: var(--agua); } .mar2 { fill: var(--agua2); } .mar4 { fill: #000; }
-.ola { fill: none; stroke: rgba(255, 255, 255, .85); stroke-width: 2; }
-.v1 { fill: #fff; } .v2 { fill: rgba(255, 255, 255, .72); } .casco { fill: #e2232b; }
-/* globos */
-.g1 { fill: #e9e9ec; } .g2 { fill: #a5a8b0; } .sig .g1 { fill: #d71921; } .sig .g2 { fill: #fff; }
-.g3 { fill: none; stroke: rgba(255, 255, 255, .8); stroke-width: 1; } .g4 { fill: #fff; }
+.asta { stroke: #fff; stroke-width: 1.5; } .bandera { fill: #fff; }
+/* tu saldo */
+.mar1 { fill: #000; } .eco { fill: none; stroke: var(--agua); stroke-width: 1.2; } .eco.dos { stroke-opacity: .5; }
+.ola { fill: none; stroke: rgba(255, 255, 255, .9); stroke-width: 1.8; }
+.v1 { fill: #fff; } .v2 { fill: rgba(255, 255, 255, .34); } .casco { fill: var(--rojo-punto); }
+/* planetas */
+.g1 { fill: #000; stroke: rgba(255, 255, 255, .72); stroke-width: 1.4; } .g2 { fill: none; stroke: rgba(255, 255, 255, .3); stroke-width: 1.2; }
+.sig .g1 { fill: var(--rojo-punto); stroke: none; } .g4 { fill: none; stroke: #fff; stroke-width: 1.4; }
 /* lunas de la semana */
 .lunita circle { fill: rgba(255, 255, 255, .16); } .lunita path { fill: #f4f4f5; }
 .lunita.hoy circle { stroke: rgba(255, 255, 255, .7); stroke-width: .09; }
@@ -1067,22 +1074,6 @@ html[data-vt] .astro::before { animation-play-state: paused; }
 ::view-transition-group(astro) { animation-duration: .32s; animation-timing-function: var(--sube); z-index: 1; }
 ::view-transition-group(lugar) { animation-duration: .32s; animation-timing-function: var(--sube); z-index: 1; }
 
-/* ---------- cuadros de Hoy: ventanas a cada lugar ---------- */
-.widget { background: linear-gradient(var(--va), var(--vb)); isolation: isolate; }
-.widget:active { background: linear-gradient(var(--va), var(--vb)); }
-.w-lugar .ola { display: none; }
-/* la base se oscurece para que el texto se lea sobre cualquier paisaje, a cualquier hora */
-.widget::after { content: ""; position: absolute; inset: 30% 0 0; z-index: -1; background: linear-gradient(transparent, rgba(0, 0, 0, .5) 45%, rgba(0, 0, 0, .66)); }
-.w-lugar { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
-.widget .w-et { color: rgba(255, 255, 255, .86); }
-.widget small { color: rgba(255, 255, 255, .8); }
-.widget small b { color: #fff; }
-.widget .w-num.tenue { color: rgba(255, 255, 255, .8); }
-.widget .puntos7 i:not(.con):not(.ex), .widget .w-barras i:not(.con):not(.hoy) { background: rgba(255, 255, 255, .24); }
-.widget .puntos7 i.hoy { outline-color: rgba(255, 255, 255, .8); }
-.widget .w-mes-pts i:not([class*="h1"]):not([class*="h2"]):not([class*="h3"]) { background: rgba(255, 255, 255, .16); }
-.widget .w-mes-pts i.h1 { background: rgba(255, 255, 255, .42); }
-
 /* el punto de la barra también es el sol; de noche es la luna */
 .barra-punto::before { width: 6px; height: 6px; margin-left: -3px; }
 .noche .barra-punto::before { background: #f4f4f5; }
@@ -1097,8 +1088,8 @@ html[data-vt] .astro::before { animation-play-state: paused; }
 .enf-cielo { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: linear-gradient(var(--ca), var(--cb) 84%); }
 .enf-cielo .lomas { height: 24%; }
 .enf-astro { position: absolute; left: 50%; bottom: 25%; width: 0; height: 0; transform: translateY(calc((var(--baja, 0) - .62) * 34dvh)); transition: transform 1.2s linear; }
-.enf-astro .astro { left: -44px; top: -44px; width: 88px; height: 88px; background: #e2232b; }
-.enf-astro .astro::before { content: ""; position: absolute; inset: -46px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 96, 72, .42) 34%, rgba(255, 96, 72, 0) 70%); }
+.enf-astro .astro { left: -44px; top: -44px; width: 88px; height: 88px; background: var(--rojo-punto); }
+.enf-astro .astro::before { content: ""; position: absolute; inset: -46px; border-radius: 50%; background: radial-gradient(circle, rgba(226, 35, 43, .42) 34%, rgba(226, 35, 43, 0) 70%); }
 .es-descanso .enf-astro .astro { background: #f4f4f5; } .es-descanso .enf-astro .astro::before { background: radial-gradient(circle, rgba(255, 255, 255, .2) 34%, rgba(255, 255, 255, 0) 70%); }
 .enfoque-et, .enfoque-sub, .enfoque-fin .tenue { color: #fff; }
 .enfoque-anillo circle { fill: rgba(255, 255, 255, .2); }

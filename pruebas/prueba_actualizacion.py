@@ -28,6 +28,7 @@ def publicar(marca=None, html=None, sw=None):
         open(os.path.join(SITIO, 'sw.js'), 'w', encoding='utf-8').write(s)
 
 class Silencio(http.server.SimpleHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'  # conexiones que se quedan abiertas: con una por archivo, en Windows a veces se atora
     def __init__(self, *a, **k): super().__init__(*a, directory=SITIO, **k)
     def log_message(self, *a): pass
 srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), Silencio); srv.daemon_threads = True

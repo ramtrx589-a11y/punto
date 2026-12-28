@@ -18,6 +18,11 @@
     const i = k.findIndex(x => x[0] > m), [a, b] = [k[i - 1], k[i]], t = (m - a[0]) / (b[0] - a[0]);
     return [0, 1].map(n => mezcla(TONOS[a[1]][n], TONOS[b[1]][n], t));
   }
+  // versión 11: el espacio es negro. De la hora solo queda cuánta luz hay en el horizonte; el color se guarda para el punto rojo
+  const gris = ([r, g, b], k) => { const v = (.3 * r + .59 * g + .11 * b) * k; return [v * .97, v * .98, v * 1.07].map(Math.round); };
+  const cieloNegro = (m, h) => { const [a, b] = colorCielo(m, h); return [gris(a, .12), gris(b, .36)]; };
+  // la luz de atrás del horizonte: blanca de día, roja cuando el sol sale o se mete y casi nada de noche
+  const resplandor = (m, h) => { const cerca = Math.min(Math.abs(m - h.ini), Math.abs(m - h.fin)) / 80, k = Math.max(0, 1 - cerca), dia = m > h.ini && m < h.fin ? Math.min(1, cerca) : 0; return `${mezcla([255, 255, 255], [255, 66, 72], k).join(' ')} / ${(.07 + .09 * dia + .2 * k).toFixed(3)}`; };
   const css3 = c => `rgb(${c.join(',')})`;
 
   // fase de la luna: días desde una luna nueva conocida (6 ene 2000, 18:14 UTC) entre lo que dura una vuelta
@@ -62,12 +67,13 @@
   const horaTxt = m => `${Math.floor(m / 60)}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
   // todo lo que cambia con la hora; se usa al dibujar y al mover
   function estadoCielo(m) {
-    const clases = clasesDel(diaSemana()), h = horasSol(clases), [arriba, abajo] = colorCielo(m, h), dia = m >= h.ini && m <= h.fin, q = queHay(m, clases), falta = dia ? 0 : Math.min(1, Math.min(Math.abs(m - h.fin), Math.abs(h.ini - m)) / 70);
-    return { h, clases, dia, q, vars: { '--ca': css3(arriba), '--cb': css3(abajo), '--l1': css3(mezcla(abajo, [0, 0, 0], .5)), '--l2': css3(mezcla(abajo, [0, 0, 0], .76)), '--sol': `${gradosSol(m, h).toFixed(2)}deg`, '--luna': `${gradosLuna(m, h).toFixed(2)}deg`, '--noche': falta.toFixed(2) },
+    const clases = clasesDel(diaSemana()), h = horasSol(clases), [arriba, abajo] = cieloNegro(m, h), dia = m >= h.ini && m <= h.fin, q = queHay(m, clases), falta = dia ? 0 : Math.min(1, Math.min(Math.abs(m - h.fin), Math.abs(h.ini - m)) / 70);
+    return { h, clases, dia, q, vars: { '--ca': css3(arriba), '--cb': css3(abajo), '--halo': resplandor(m, h), '--sol': `${gradosSol(m, h).toFixed(2)}deg`, '--luna': `${gradosLuna(m, h).toFixed(2)}deg`, '--noche': falta.toFixed(2) },
       dice: `${horaTxt(m)}. ${q.t}${q.s ? `, ${q.s}` : ''}` };
   }
   const CIELO_VISTO = 'punto-cielo-visto'; let cieloVisto = false; try { cieloVisto = !!localStorage.getItem(CIELO_VISTO); } catch (e) { /* sin almacenamiento */ }
-  const LOMAS = '<path class="l1" d="M0 26C46 2 92 4 142 22S238 46 288 22 366 2 400 14V74H0Z"/><path class="l2" d="M0 40C52 52 92 26 150 32S250 58 300 44 372 26 400 34V74H0Z"/><path class="l3" d="M0 62C70 44 128 52 190 60S320 66 400 50V75H0Z"/>';
+  // la orilla del planeta: una sola línea de luz sobre negro
+  const HORIZONTE = '<path class="l3" d="M0 42Q200 12 400 42V75H0Z"/><path class="limbo" d="M-2 42.3Q200 12 402 42.3"/>';
   function cieloHoy() {
     cieloHora = null; clearTimeout(tCielo);
     const m = minutosAhora(), e = estadoCielo(m), s = entregasSemana(), p = g => enArco(g).map(v => v.toFixed(1)).join(' ');
@@ -79,7 +85,7 @@
           ${astros()}
           <p class="cielo-lee"><b class="dot"></b><span></span></p>
         </div>
-        <svg class="lomas" viewBox="0 0 400 74" preserveAspectRatio="none" aria-hidden="true">${LOMAS}</svg>
+        <svg class="lomas" viewBox="0 0 400 74" preserveAspectRatio="none" aria-hidden="true">${HORIZONTE}</svg>
       </div>`;
   }
   // la estrella va dibujada: escrita como letra obliga a buscar otra fuente y Hoy tarda más en abrir

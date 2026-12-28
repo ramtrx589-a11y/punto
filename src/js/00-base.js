@@ -4,7 +4,7 @@
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const vista = $('#vista');
   const menosMov = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const NUMERO_APP = 9; // el número que se lee en Ajustes: súbelo con cada versión grande
+  const NUMERO_APP = 11; // el número que se lee en Ajustes: súbelo con cada versión grande
   const VERSION_APP = '__VERSION_APP__'; // build.mjs la cambia por la huella del código (se ve en Ajustes)
 
   // ---------- fechas (siempre en la hora del celular, nunca en UTC) ----------

@@ -3,12 +3,10 @@
     claveVista = claveClase() + '|' + hoyIso();
     const h = hoyD(), hoyS = iso(h), pend = D.tareas.filter(t => !t.hecha).sort((a, b) => cmp(a.fecha, b.fecha) || a.creada - b.creada);
     const prox = proximos(), hoyC = prox.filter(x => x.dias === 0), sig = prox.find(x => x.dias > 0);
-    const masMes = sig ? prox.filter(x => x.dias > 0 && x.dias <= 30).length - 1 : 0;
     const inicioMes = iso(new Date(h.getFullYear(), h.getMonth(), 1));
     const gastosMes = D.movs.filter(m => m.tipo === 'salida' && m.fecha >= inicioMes && m.fecha <= hoyS).reduce((s, m) => s + m.monto, 0);
-    const meta = D.metas[0], total = totalCuentas(), apartado = totalMetas(), hayDatos = D.tareas.length + D.movs.length + D.personas.length > 0;
+    const meta = D.metas[0], total = totalCuentas(), hayDatos = D.tareas.length + D.movs.length + D.personas.length > 0;
     const sinRespaldo = (hayDatos || D.deudas.length + D.pendientes.length > 0) && (!D.ajustes.ultimoRespaldo || difDias(D.ajustes.ultimoRespaldo, hoyS) >= 7);
-    const lunes = masDias(h, -((h.getDay() + 6) % 7)), semana = Array.from({ length: 7 }, (_, i) => iso(masDias(lunes, i)));
     const atrasadas = pend.filter(t => t.fecha < hoyS).length, paraHoy = pend.filter(t => t.fecha === hoyS).length;
     const examen = pend.find(t => t.tipo === 'examen' && t.fecha >= hoyS && difDias(hoyS, t.fecha) <= 1);
     const urgentes = deudasActivas().filter(x => x.limite && difDias(hoyS, x.limite) <= 3).sort((a, b) => cmp(a.limite, b.limite));
@@ -29,22 +27,23 @@
           <span class="w-et">Tareas</span>
           <span class="dot w-num" data-cuenta="${pend.length}" data-clave="w-pend">${pend.length}</span>
           <small>${pend.length ? `${pend.length === 1 ? 'pendiente' : 'pendientes'} · la más cercana <b>${cuando(pend[0].fecha)}</b>` : 'Todo entregado'}</small>
-          <span class="puntos7" aria-hidden="true">${semana.map(f => { const ts = pend.filter(t => t.fecha === f); return `<i class="${ts.some(t => t.tipo === 'examen') ? 'ex' : ts.length ? 'con' : ''} ${f === hoyS ? 'hoy' : ''}"></i>`; }).join('')}</span>
         </button>` },
       cumple: { medio: true, html: a => `<button class="widget w-cumple ${a}" data-va="gente">${ventanaGlobo(hoyC.length ? 0 : sig ? sig.dias : null)}
           <span class="w-et">Cumpleaños</span>
           ${hoyC.length ? `<span class="dot w-num rojo">HOY</span><small>cumple <b>${esc(hoyC[0].p.nombre)}</b></small>`
-            : sig ? `<span class="dot w-num" data-cuenta="${sig.dias}" data-clave="w-cumple">${sig.dias}</span><small>${sig.dias === 1 ? 'día' : 'días'} para el de <b>${esc(sig.p.nombre)}</b>${masMes > 0 ? ` y ${masMes} más este mes` : ''}</small>`
+            : sig ? `<span class="dot w-num" data-cuenta="${sig.dias}" data-clave="w-cumple">${sig.dias}</span><small>${sig.dias === 1 ? 'día' : 'días'} para el de <b>${esc(sig.p.nombre)}</b></small>`
             : `<span class="dot w-num tenue">0</span><small>Agrega los cumpleaños de tu familia y amigos</small>`}
         </button>` },
       dinero: { html: () => `<button class="widget ancho w-dinero-c" data-va="dinero">${ventanaMar(saldo30)}
           <span class="w-et">Tu dinero</span>
           <span class="w-fila"><span class="dot w-dinero" data-cuenta="${total}" data-fmt="pesos" data-clave="total">${pesos(total)}</span></span>
-          <small>Gastaste <b>${pesos(gastosMes)}</b> en ${MESES[h.getMonth()]}${apartado ? ` · ${pesos(apartado)} apartado en metas` : ''}${teDeben ? ` · te deben ${pesos(teDeben)}` : ''}${debes ? ` · debes ${pesos(debes)}` : ''}</small>
+          <small>Gastaste <b>${pesos(gastosMes)}</b> en ${MESES[h.getMonth()]}${teDeben ? ` · te deben ${pesos(teDeben)}` : ''}${debes ? ` · debes ${pesos(debes)}` : ''}</small>
           ${pres ? `<span class="w-pres" aria-hidden="true"><i data-ancho="${Math.min(100, pres.pct * 100).toFixed(1)}%"${animar ? '' : ` style="width:${Math.min(100, pres.pct * 100).toFixed(1)}%"`} class="${pres.pct >= .8 ? 'r' : ''}"></i></span>` : ''}
         </button>` },
-      meta: meta && { medio: true, html: a => `<button class="widget w-meta ${a}" data-va="dinero">${ventanaCumbre(ahorrado(meta.id) / meta.objetivo)}${anillo(ahorrado(meta.id) / meta.objetivo, pct(ahorrado(meta.id), meta.objetivo))}
-          <span><span class="w-et">Meta</span><b>${esc(meta.nombre)}</b><small>${pesos(ahorrado(meta.id))} de ${pesos(meta.objetivo)}</small></span></button>` },
+      meta: meta && { medio: true, html: a => `<button class="widget w-meta ${a}" data-va="dinero">${ventanaCumbre(ahorrado(meta.id) / meta.objetivo)}
+          <span class="w-et">Meta</span>
+          <span class="dot w-num">${pct(ahorrado(meta.id), meta.objetivo).replace('%', '<i>%</i>')}</span>
+          <small><b>${esc(meta.nombre)}</b> · ${pesos(ahorrado(meta.id))} de ${pesos(meta.objetivo)}</small></button>` },
       estudio: { medio: true, html: a => `<button class="widget w-estudio ${a}" data-va="tareas">
           <span class="w-et">Estudio</span>
           <span class="dot w-num" data-cuenta="${est.total}" data-clave="w-est">${est.total}</span>
@@ -52,9 +51,9 @@
           <span class="w-barras" aria-hidden="true">${est.porDia.map((m, i) => `<i class="${m ? 'con' : ''} ${est.dias[i] === hoyS ? 'hoy' : ''}" style="--h:${(m / maxEst).toFixed(3)};--k:${i}"></i>`).join('')}</span>
         </button>` },
       mes: { html: () => `<button class="widget ancho w-mes" data-va="resumen" id="a-resumen">
-          <span class="w-et">Tu mes en puntos</span>
-          <span class="w-mes-pts" aria-hidden="true">${mesDias.map((f, i) => { const v = gastoDia.get(f) || 0, n = !v ? 0 : v <= maxDia * .33 ? 1 : v <= maxDia * .66 ? 2 : 3; return `<i class="h${n}" style="--k:${i}"></i>`; }).join('')}</span>
-          <small>Cada punto es un día de ${MESES[h.getMonth()]}: entre más brilla, más gastaste. Ver tu resumen</small>
+          <span class="w-et">Tu mes</span>
+          ${galaxiaMes(mesDias.map(f => gastoDia.get(f) || 0), new Date(h.getFullYear(), h.getMonth() + 1, 0).getDate(), maxDia)}
+          <small>Cada estrella es un día de ${MESES[h.getMonth()]}. Brilla más si gastaste más.</small>
         </button>` },
     };
     const porAcabarse = estadoLimites().filter(x => x.pct >= .8), avisoLimites = porAcabarse.length ? `<section class="tarjeta"><h2>Límites por categoría <button data-va="dinero" data-ancla="limites">Ver</button></h2>

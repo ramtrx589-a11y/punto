@@ -3,7 +3,7 @@
     const prox = proximos(), sig = prox[0];
     const enMes = prox.filter(x => x.dias <= 30), cerca = new Set(enMes.map(x => x.dias));
     vista.innerHTML = `
-      ${escena('globos', { titulo: 'Cumpleaños', sub: D.personas.length ? `${D.personas.length} ${D.personas.length === 1 ? 'persona' : 'personas'}` : 'Ordenados por el que sigue', botones: '<button class="btn-chico" id="nueva-p">Agregar</button>', que: 'Recorrer los cumpleaños que siguen', ...lugarGlobos(prox), nota: prox.length ? 'Cada globo es una persona. Mientras más baja, menos falta.' : 'Aquí cada persona será un globo.' })}
+      ${escena('globos', { titulo: 'Cumpleaños', sub: D.personas.length ? `${D.personas.length} ${D.personas.length === 1 ? 'persona' : 'personas'}` : 'Ordenados por el que sigue', botones: '<button class="btn-chico" id="nueva-p">Agregar</button>', que: 'Recorrer los cumpleaños que siguen', ...lugarGlobos(prox), nota: prox.length ? 'Cada planeta es una persona. Mientras más grande y más abajo, menos falta.' : 'Aquí cada persona será un planeta.' })}
       ${sig ? `<section class="tarjeta sigue">
         <div class="sigue-fila">${sig.dias === 0 ? '<b class="dot sigue-num rojo">HOY</b>' : `<b class="dot sigue-num" data-cuenta="${sig.dias}" data-clave="g-dias">${sig.dias}</b>`}
           <span><b>${esc(sig.p.nombre)}</b><span>${sig.dias === 0 ? 'cumple hoy' : sig.dias === 1 ? 'cumple mañana' : `${sig.dias} días · ${sig.fecha.getDate()} de ${MESES[sig.fecha.getMonth()]}`}${sig.cumple ? ` · ${sig.cumple} años` : ''}</span></span></div>
