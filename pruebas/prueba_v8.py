@@ -235,6 +235,10 @@ async def quieto(b):
     # en reposo, Hoy casi no trabaja: solo el brillo del sol, que no obliga a redibujar
     ctx, pg, errs = await nuevo(b, con(horario=[], fijos=[]), hora='16:00'); await pg.wait_for_timeout(1200); r = await pg.evaluate("document.getAnimations().filter(x => x.playState === 'running').map(x => x.animationName)"); ok('en reposo solo se anima el brillo del sol', r == ['halo'], str(r)); await ctx.close()
 
+async def letrero(b):  # el número de Ajustes va con la versión más nueva que tiene pruebas
+    n = max(int(m[1]) for f in os.listdir(AQUI) if (m := re.fullmatch(r'prueba_v(\d+)\.py', f))); ctx, pg, errs = await nuevo(b); await pg.click('#a-ajustes'); await pg.wait_for_timeout(600); t = await pg.text_content('#vista')
+    ok(f'ajustes: dice Punto {n} en los dos lugares', re.search(rf'Punto {n} \([0-9a-f]{{7}}\)', t) and f'Punto · versión {n}' in t and not errs, str(re.findall(r'Punto \d+ \(\w+\)|versión \d+', t))); await ctx.close()
+
 async def ida_y_vuelta(b):
     if not U_V7: return
     T, E = anio_ficticio(1); ctx, pg, errs = await nuevo(b, con(tareas=T, estudio=E)); await pg.click('#quitar-anio'); await pg.wait_for_timeout(400); d8 = await pg.evaluate("localStorage.getItem('punto-datos')"); await ctx.close()
@@ -243,7 +247,7 @@ async def ida_y_vuelta(b):
 
 async def main():
     async with async_playwright() as p:
-        grupos = [sol, luna, estrellas, recorrer, anio, casos, entrada, tam1, tam2, quieto, ida_y_vuelta]; solo = os.environ.get('SOLO'); b = await p.chromium.launch()
+        grupos = [sol, luna, estrellas, recorrer, anio, casos, entrada, tam1, tam2, quieto, letrero, ida_y_vuelta]; solo = os.environ.get('SOLO'); b = await p.chromium.launch()
         if solo: grupos = [g for g in grupos if g.__name__ in solo.split(',')]
         turno = asyncio.Semaphore(4)
         async def corre(g):
