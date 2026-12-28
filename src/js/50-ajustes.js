@@ -23,6 +23,7 @@
         <div class="ajuste ajuste-col"><div>Tu nombre<small>Para saludarte en Hoy (opcional)</small></div><input class="campo" id="nombre" maxlength="30" value="${esc(a.nombre)}" placeholder="¿Cómo te digo?" autocomplete="given-name"></div>
         <div class="ajuste ajuste-col"><div>Tamaño del texto<small>Cambia el tamaño de toda la app</small></div>
           <div class="alterna segmento" id="letra">${[['chica', 'Chica'], ['normal', 'Normal'], ['grande', 'Grande']].map(([v, t]) => `<button data-v="${v}" class="${a.letra === v ? 'sel' : ''}" aria-pressed="${a.letra === v}">${t}</button>`).join('')}</div></div>
+        <div class="ajuste"><div>Paneles de Hoy<small>Cambia el orden o esconde los que no uses</small></div><button class="btn-chico" id="aj-paneles">Acomodar</button></div>
         <div class="ajuste"><div>Ocultar cantidades<small>Tus saldos salen como $••• (también con el ojo en Hoy y Dinero)</small></div><button class="interruptor" id="oculto" role="switch" aria-checked="${a.oculto}" aria-label="Ocultar cantidades"></button></div>
         <div class="ajuste"><div>Vibración<small>Un toque suave al anotar, entregar y cambiar de sección</small></div><button class="interruptor" id="vibrar" role="switch" aria-checked="${a.vibrar !== false}" aria-label="Vibración"></button></div>
       </section>
@@ -30,15 +31,17 @@
         ${D.cuentas.map(c => `<div class="ajuste"><div>${esc(c.nombre)}<small>Saldo con el que empezaste: ${pesos(c.inicial || 0)}</small></div><button class="btn-chico" data-cta="${c.id}">Editar</button></div>`).join('')}
         <p class="tenue" style="font-size:14px;margin:10px 0 0">Pon en cada cuenta lo que tienes hoy y desde ahí la app suma y resta.</p>
       </section>
-      <section class="tarjeta"><h2>Respaldo</h2>
+      ${tarjetaAvisos()}
+      ${tarjetaCopias()}
+      <section class="tarjeta" id="respaldo"><h2>Respaldo en archivo</h2>
         <div class="ajuste"><div>Guardar respaldo<small>${a.ultimoRespaldo ? `Último: ${cuando(a.ultimoRespaldo)}` : 'Nunca'} · un archivo con todos tus datos</small></div><button class="btn-chico" id="resp">Guardar</button></div>
         <div class="ajuste"><div>Exportar movimientos<small>Un archivo para Excel o Google Sheets</small></div><button class="btn-chico" id="csv">Exportar</button></div>
         <div class="ajuste"><div>Cargar un respaldo<small>Reemplaza lo que hay en la app</small></div><label class="btn-chico" style="cursor:pointer">Elegir archivo<input type="file" id="cargar" accept="application/json,.json" hidden></label></div>
       </section>
       <section class="tarjeta"><h2>Borrar</h2><button class="btn peligro" id="borrar-todo">Borrar todos los datos</button></section>
       <section class="tarjeta"><h2>Versión</h2>
-        <div class="ajuste"><div>Punto 5 <span class="tenue">(${VERSION_APP})</span><small>${hayNueva ? 'Hay una versión nueva lista para instalarse' : 'Se actualiza sola al abrir o al salir de la app'}</small></div><button class="btn-chico" id="buscar-version">${hayNueva ? 'Actualizar' : 'Buscar'}</button></div></section>
-      <p class="tenue" style="text-align:center;font-size:13px">Punto · versión 5</p>`;
+        <div class="ajuste"><div>Punto 6 <span class="tenue">(${VERSION_APP})</span><small>${hayNueva ? 'Hay una versión nueva lista para instalarse' : 'Se actualiza sola al abrir o al salir de la app'}</small></div><button class="btn-chico" id="buscar-version">${hayNueva ? 'Actualizar' : 'Buscar'}</button></div></section>
+      <p class="tenue" style="text-align:center;font-size:13px">Punto · versión 6</p>`;
     $('#volver').onclick = () => ir('hoy');
     $('#buscar-version').onclick = async () => {
       if (hayNueva) return aplicarNueva();
@@ -58,16 +61,18 @@
     $('#moodle-ed').onclick = () => hojaMoodle(true);
     $('#mat-ed').onclick = () => hojaLista('Materias', a.materias, l => { a.materias = l; });
     $$('[data-cta]').forEach(b => b.onclick = () => { const c = D.cuentas.find(x => x.id === b.dataset.cta); if (c) hojaCuenta(c); });
-    $('#resp').onclick = respaldar; $('#csv').onclick = exportarMovimientos;
+    conectarAvisos(); $('#aj-paneles').onclick = hojaPaneles; $('#ver-copias').onclick = hojaCopias; pintarCopias(); $('#resp').onclick = respaldar; $('#csv').onclick = exportarMovimientos;
     $('#nombre').onchange = e => { a.nombre = e.target.value.trim().slice(0, 30); guardar(); vibra(6); aviso(a.nombre ? `Listo, ${a.nombre}.` : 'Nombre quitado.'); };
     const elegir = (id, f) => { $(id).onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; vibra(6); f(Number(b.dataset.v)); refrescar(); }; };
     elegir('#escala', v => { cambiarEscala(v); aviso(`Escala del 0 al ${v}.`); });
     elegir('#enf-min', v => { a.enfoqueMin = v; guardar(); });
     elegir('#des-min', v => { a.descansoMin = v; guardar(); });
     $('#cargar').onchange = cargarRespaldo;
-    $('#borrar-todo').onclick = () => abrirHoja(`<h3>¿Borrar todo?</h3><p class="tenue">Se borran tus tareas, movimientos, metas y cumpleaños de este celular. No se puede deshacer, salvo que tengas un respaldo.</p>
-      <div class="acciones"><button class="btn peligro" id="si">Sí, borrar todo</button><button class="btn sec" data-cerrar>Cancelar</button></div>`, c => {
-      $('#si', c).onclick = () => { D = VACIO(); guardar(); cerrarHoja(); aviso('Listo, la app quedó en blanco.'); tMateria = null; tTexto = ''; peTexto = ''; mesVer = null; aplicarLetra(); ir('hoy'); };
+    $('#borrar-todo').onclick = () => abrirHoja(`<h3>¿Borrar todo?</h3><p class="tenue">Se borran tus tareas, movimientos, metas y cumpleaños de este celular. Queda una copia en Ajustes, en Copias automáticas, por si te arrepientes. Si le vas a dar el celular a alguien, borra también las copias.</p>
+      <div class="acciones"><button class="btn peligro" id="si">Sí, borrar todo</button><button class="btn peligro" id="si-copias">Borrar todo y también las copias</button><button class="btn sec" data-cerrar>Cancelar</button></div>`, c => {
+      const vaciar = txt => { D = VACIO(); guardar(); cerrarHoja(); aviso(txt); tMateria = null; tTexto = ''; peTexto = ''; mesVer = null; aplicarLetra(); ir('hoy'); };
+      $('#si', c).onclick = e => { e.target.disabled = true; conCopia('borrar', () => vaciar('Listo, la app quedó en blanco.')); };
+      $('#si-copias', c).onclick = async e => { e.target.disabled = true; if (await enCopias(s => s.clear())) vaciar('Listo, se borró todo, también las copias.'); else { e.target.disabled = false; error('No se pudieron borrar las copias. Intenta otra vez.'); } };
     });
   }
   function hojaCuenta(c) {
@@ -94,9 +99,9 @@
     f.text().then(t => {
       const v = JSON.parse(t);
       if (!v || v.v !== 1 || !Array.isArray(v.tareas) || !Array.isArray(v.movs)) throw new Error('formato');
-      abrirHoja(`<h3>¿Cargar este respaldo?</h3><p class="tenue">Trae ${v.tareas.length} tareas, ${v.movs.length} movimientos, ${(v.deudas || []).length} deudas, ${(v.pendientes || []).length} pendientes y ${(v.personas || []).length} cumpleaños. Lo que hay ahorita en la app se reemplaza.</p>
+      abrirHoja(`<h3>¿Cargar este respaldo?</h3><p class="tenue">Trae ${v.tareas.length} tareas, ${v.movs.length} movimientos, ${(v.deudas || []).length} deudas, ${(v.pendientes || []).length} pendientes y ${(v.personas || []).length} cumpleaños. Lo que hay ahorita en la app se reemplaza; antes guardo una copia por si te arrepientes.</p>
         <div class="acciones"><button class="btn" id="si">Cargar</button><button class="btn sec" data-cerrar>Cancelar</button></div>`, c => {
-        $('#si', c).onclick = () => { const { pin, huella } = D.ajustes; D = normalizar(v); Object.assign(D.ajustes, { pin, huella }); guardar(); cerrarHoja(); aviso('Respaldo cargado.'); tMateria = null; mesVer = null; aplicarLetra(); ir('hoy'); };
+        $('#si', c).onclick = e => { e.target.disabled = true; conCopia('cargar', () => { reemplazarDatos(v); cerrarHoja(); aviso('Respaldo cargado.'); ir('hoy'); }); };
       });
     }).catch(() => error('Ese archivo no es un respaldo de Punto.')).finally(() => { e.target.value = ''; });
   }

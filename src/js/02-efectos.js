@@ -50,12 +50,16 @@
       $$('.anillo .avance', root).forEach(c => { c.style.strokeDashoffset = c.dataset.off; });
     });
   }
-  // el cargador de matriz de puntos (como el de la app vieja)
-  function matriz(gira = false) {
-    let p = '';
-    for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + i * Math.PI / 6, x = 32 + 24 * Math.cos(a), y = 32 + 24 * Math.sin(a); p += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2" fill="#fff" opacity="${(0.25 + 0.75 * i / 11).toFixed(2)}"/>`; }
-    return `<svg class="matriz" viewBox="0 0 64 64" aria-hidden="true"><g class="${gira ? 'gira' : ''}">${p}</g><circle cx="32" cy="32" r="5" class="r"/></svg>`;
+  // anillo de 12 puntos: se prenden según lo que llevas hecho (antes giraba sin decir nada, como si algo estuviera cargando)
+  function matriz(hechas, total) {
+    const n = total ? (hechas ? Math.max(1, Math.floor(12 * hechas / total)) : 0) : 0; let p = '';
+    for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + i * Math.PI / 6, x = 32 + 24 * Math.cos(a), y = 32 + 24 * Math.sin(a); p += `<circle class="${i < n ? 'on' : ''}" style="--k:${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2"/>`; }
+    return `<svg class="matriz" viewBox="0 0 64 64" aria-hidden="true">${p}<circle cx="32" cy="32" r="5" class="r"/></svg>`;
   }
+  // lo que acabas de anotar se abre como un renglón nuevo en su lugar, para que veas dónde quedó
+  let recien = null;
+  const marcarRecien = id => { recien = id; setTimeout(() => { if (recien === id) recien = null; }, 1400); };
+  const esRecien = id => (id === recien ? ' recien' : '');
   const anillo = (pct, txt) => { const r = 36, c = 2 * Math.PI * r, k = Math.max(0, Math.min(1, pct || 0));
     return `<svg class="anillo" viewBox="0 0 84 84" aria-hidden="true"><circle class="base" cx="42" cy="42" r="${r}"/><circle class="avance" cx="42" cy="42" r="${r}" stroke-dasharray="${c.toFixed(1)}" style="stroke-dashoffset:${(animar ? c : c * (1 - k)).toFixed(1)}" data-off="${(c * (1 - k)).toFixed(1)}"/><text x="42" y="50" text-anchor="middle">${esc(txt)}</text></svg>`; };
   const pct = (a, b) => (b > 0 ? Math.floor(100 * Math.max(0, a) / b) : 0) + '%';
@@ -76,7 +80,7 @@
   }
   const vacioGlifo = (g, txt) => `<div class="vacio-glifo">${glifo(g)}<p>${txt}</p></div>`;
   const ICO = {
-    abajo: '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+    abajo: '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>', arriba: '<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>',
     ajustes: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',
     candado: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
     izq: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',

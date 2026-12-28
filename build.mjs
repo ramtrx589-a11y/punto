@@ -12,6 +12,7 @@ const partes = readdirSync(new URL('src/js/', import.meta.url)).filter(f => f.en
 const fuenteJs = `// Punto: tareas de la prepa, dinero y cumpleaños. Todo se guarda en este celular, sin servidor.
 (() => {
 'use strict';
+${leer('src/comun/agenda.js')}
 ${partes.map(f => `// ===== ${f} =====\n` + leer('src/js/' + f)).join('\n')}
 })();`;
 // huella del código para mostrarla en Ajustes (así se sabe qué versión tiene el celular)
@@ -20,6 +21,8 @@ const js = (await transform(fuenteJs.replace('__VERSION_APP__', versionApp), { l
 const html = leer('src/index.html').replace('/*CSS*/', () => css).replace('/*JS*/', () => js.replace(/<\/script/gi, '<\\/script'))
   .replace(/\n\s*/g, '\n');
 writeFileSync(new URL('index.html', import.meta.url), html);
-const huella = createHash('sha256').update(html).update(leer('manifest.webmanifest')).update(leer('src/sw.js')).digest('hex').slice(0, 10);
-writeFileSync(new URL('sw.js', import.meta.url), leer('src/sw.js').replace('__VERSION__', huella));
+// el service worker lleva adentro el mismo módulo de agenda que la app, para que los avisos digan lo mismo que ves en Hoy
+const sw = leer('src/sw.js').replace('/*AGENDA*/', () => leer('src/comun/agenda.js').replace(/^ {2}/gm, ''));
+const huella = createHash('sha256').update(html).update(leer('manifest.webmanifest')).update(sw).digest('hex').slice(0, 10);
+writeFileSync(new URL('sw.js', import.meta.url), sw.replace('__VERSION__', huella));
 console.log(`index.html ${(html.length / 1024).toFixed(1)} KB · versión ${huella}`);

@@ -9,7 +9,7 @@
     vista.innerHTML = `
       <div class="cab"><div><h1>Pendientes</h1><p>Lo que no es de la prepa</p></div></div>
       ${segmento()}
-      <div class="estado">${matriz(n > 0)}<div><b>${n ? `${n} ${n === 1 ? 'pendiente' : 'pendientes'}` : 'Nada pendiente'}</b><span>${n ? (pend[0].fecha ? `El más cercano: ${cuando(pend[0].fecha)}` : 'Ninguno tiene fecha') : 'Anota lo que tengas que hacer o comprar'}</span></div></div>
+      <div class="estado">${matriz(hechos.length, D.pendientes.length)}<div><b>${n ? `${n} ${n === 1 ? 'pendiente' : 'pendientes'}` : 'Nada pendiente'}</b><span>${n ? (pend[0].fecha ? `El más cercano: ${cuando(pend[0].fecha)}` : 'Ninguno tiene fecha') : 'Anota lo que tengas que hacer o comprar'}</span></div></div>
       <section class="tarjeta">
         <span class="etq">Qué tienes que hacer</span>
         <input class="campo" id="pe-texto" maxlength="200" placeholder="Ej. comprar cadena para la bici" value="${esc(peTexto)}" autocomplete="off">
@@ -30,9 +30,9 @@
     $('#pe-otra').onchange = e => { if (!e.target.value || e.target.value < hoyIso()) return; peFecha = e.target.value; refrescar(); };
     $('#pe-anotar').onclick = e => {
       const texto = $('#pe-texto').value.trim(); if (!texto) { $('#pe-texto').focus(); return error('Escribe qué tienes que hacer.'); }
-      D.pendientes.push({ id: uid(), texto, fecha: peFecha, hecha: false, hechaEn: null, creada: Date.now() });
-      guardar(); vibra(12); chispas(e.target); aviso(peFecha ? `Anotado para ${cuando(peFecha)}.` : 'Anotado.');
-      peTexto = ''; $('#pe-texto').blur(); setTimeout(() => enSeccion('tareas', refrescar), 250);
+      const id = uid(); D.pendientes.push({ id, texto, fecha: peFecha, hecha: false, hechaEn: null, creada: Date.now() });
+      guardar(); marcarRecien(id); vibra(12); chispas(e.target); aviso(peFecha ? `Anotado para ${cuando(peFecha)}.` : 'Anotado.');
+      peTexto = ''; $('#pe-texto').blur(); setTimeout(() => enSeccion('tareas', () => reacomodar(refrescar)), 250);
     };
     const lim = $('#pe-limpiar'); if (lim) lim.onclick = () => { const antes = D.pendientes.slice(); D.pendientes = D.pendientes.filter(x => !x.hecha); guardar(); refrescar();
       aviso('Hechos borrados.', { texto: 'Deshacer', accion: () => { D.pendientes = antes; guardar(); refrescar(); } }); };
@@ -49,7 +49,7 @@
       } else if (e.target.closest('.mas-op')) hojaPend(x);
     };
   }
-  const filaPend = x => `<div class="tarea ${x.hecha ? 'hecha' : ''}" data-pid="${x.id}"><button class="palomita ${x.hecha ? 'on' : ''}" aria-label="${x.hecha ? 'Marcar como pendiente' : 'Marcar como hecho'}" aria-pressed="${x.hecha}">${PALOMITA}</button>
+  const filaPend = x => `<div class="tarea ${x.hecha ? 'hecha' : ''}${esRecien(x.id)}" data-pid="${x.id}"><button class="palomita ${x.hecha ? 'on' : ''}" aria-label="${x.hecha ? 'Marcar como pendiente' : 'Marcar como hecho'}" aria-pressed="${x.hecha}">${PALOMITA}</button>
     <div><p style="margin:0">${esc(x.texto)}</p>${x.fecha ? `<span class="materia ${!x.hecha && x.fecha < hoyIso() ? 'rojo' : ''}">${x.fecha < hoyIso() && !x.hecha ? `Se pasó: ${cuando(x.fecha)}` : cuando(x.fecha)}</span>` : ''}</div><button class="mas-op" aria-label="Opciones">⋯</button></div>`;
   function hojaPend(x) {
     abrirHoja(`<h3>Pendiente</h3><span class="etq">Qué tienes que hacer</span><textarea class="campo" id="pe-e-texto" rows="2" maxlength="200">${esc(x.texto)}</textarea>

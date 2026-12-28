@@ -24,8 +24,8 @@
     if (!bloqueada) aviso('Hay una versión nueva de Punto.', { texto: 'Actualizar', accion: aplicarNueva });
     if ((seccion === 'hoy' || seccion === 'ajustes') && !hojaAbierta && !bloqueada) refrescar(); // aparece la tarjeta fija (o el botón "Actualizar" en Ajustes)
   }
+  let habia = false, recargado = false; // habia: ya había una versión instalada al abrir
   function registrarSW() {
-    const habia = !!navigator.serviceWorker.controller; let recargado = false;
     navigator.serviceWorker.register('sw.js').then(reg => {
       regSW = reg;
       // ojo: esto corre hasta 4 s después de abrir, y para entonces ya puedes estar usando la app: aquí solo se avisa
@@ -34,8 +34,6 @@
       reg.addEventListener('updatefound', () => { const w = reg.installing; w && w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) avisarNueva(w); }); });
       if (reg.installing) reg.installing.addEventListener('statechange', e => { if (e.target.state === 'installed' && navigator.serviceWorker.controller) avisarNueva(e.target); });
     }).catch(() => {});
-    // solo se recarga cuando cambia una versión que ya estaba (la primera instalación no recarga la página)
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia && !recargado) { recargado = true; location.reload(); } });
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   }
 
@@ -57,7 +55,7 @@
     claveVista = k;
     revisarEnfoque();
   }, 20000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && arrancada) revisarEnfoque(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && arrancada) { revisarEnfoque(); copiaDiaria(); } });
   if (desdeLocal) arrancar(); // dibuja ya, sin esperar a IndexedDB
   leerBD().then(v => {
     if (v && typeof v === 'object' && (!desdeLocal || (v.t || 0) > (D.t || 0))) {
@@ -67,9 +65,13 @@
       }
     } else if (desdeLocal && (!v || (D.t || 0) > (v.t || 0))) { const t = JSON.stringify(D); espejo(t); escribirBD(JSON.parse(t)); } // la base se quedó atrás (p. ej. se cerró a medio guardar)
     if (!bd && !desdeLocal) aviso('No se pudo abrir el almacenamiento del celular.');
-    arrancar();
+    arrancar(); setTimeout(copiaDiaria, 1500); // ya con los datos definitivos; en reposo para no estorbar el arranque
   });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    // se escucha desde el principio: si se registraba después, la versión nueva entraba antes y la página seguía siendo la vieja hasta abrirla otra vez.
+    // solo se recarga cuando cambia una versión que ya estaba (la primera instalación no recarga la página)
+    habia = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia && !recargado) { recargado = true; location.reload(); } });
     // revisión inmediata y barata: si una versión nueva ya se descargó la vez pasada, se aplica antes de que toques algo
     navigator.serviceWorker.getRegistration().then(r => { if (r && r.waiting && navigator.serviceWorker.controller && !editando()) { hayNueva = r.waiting; aplicarNueva(); } }).catch(() => {});
     const r = () => (window.requestIdleCallback || setTimeout)(registrarSW, { timeout: 4000 });

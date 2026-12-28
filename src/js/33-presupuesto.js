@@ -13,13 +13,14 @@
     return `<section class="tarjeta presupuesto"><h2>Presupuesto de ${mes} <button id="pres-ed">Cambiar</button></h2>
       <div class="pres-cifras"><b class="dot ${pasado ? 'rojo' : ''}" data-cuenta="${Math.abs(p.queda)}" data-fmt="pesos" data-clave="pres">${pesos(Math.abs(p.queda))}</b><span class="tenue">${pasado ? 'te pasaste' : `te quedan de ${pesos(p.tot)}`}</span></div>
       <div class="barrita pres-barra ${p.pct >= .8 ? 'r' : ''}"><i data-ancho="${w}"${animar ? '' : ` style="width:${w}"`}></i></div>
-      <p class="tenue pres-nota">${pasado ? `Llevas ${pesos(p.gastado)} gastado este mes.` : `Puedes gastar <b>${pesos(p.alDia)}</b> al día por ${p.diasRestan} ${p.diasRestan === 1 ? 'día' : 'días'} más.`}</p></section>`;
+      <p class="tenue pres-nota">${pasado ? `Llevas ${pesos(p.gastado)} gastado este mes.` : `Puedes gastar <b>${pesos(p.alDia)}</b> al día por ${p.diasRestan} ${p.diasRestan === 1 ? 'día' : 'días'} más.`}</p>${graficaRitmo(p)}</section>`;
   }
   function hojaPresupuesto() {
     const p = D.presupuesto, mes = MESES[hoyD().getMonth()];
     abrirHoja(`<h3>Presupuesto del mes</h3><p class="tenue" style="margin:0">Cuánto quieres gastar como máximo cada mes. Solo cuentan los gastos, no los préstamos ni lo que apartas para tus metas.</p>
       <input class="campo monto" id="pr-monto" inputmode="decimal" placeholder="$0" value="${p.total || ''}" aria-label="Presupuesto del mes" autocomplete="off">
-      <div class="acciones"><button class="btn" id="pr-ok">Guardar</button>${p.total ? '<button class="btn peligro" id="pr-quitar">Quitar presupuesto</button>' : ''}</div>`, c => {
+      <div class="acciones"><button class="btn" id="pr-ok">Guardar</button>${p.total ? '<button class="btn peligro" id="pr-quitar">Quitar presupuesto</button>' : ''}<button class="btn sec" id="pr-cat">Límites por categoría</button></div>`, c => {
+      $('#pr-cat', c).onclick = () => { cerrarHoja(); setTimeout(() => hojaLimites(), 340); };
       setTimeout(() => { const i = $('#pr-monto', c); if (i && hojaAbierta) i.focus(); }, 420);
       $('#pr-ok', c).onclick = e => {
         const v = leerMonto($('#pr-monto', c).value); if (!(v > 0)) return error('Escribe una cantidad, por ejemplo 1500');

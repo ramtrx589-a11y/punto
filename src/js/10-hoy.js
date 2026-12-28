@@ -24,6 +24,57 @@
     const est = semanaEstudio(), maxEst = Math.max(25, ...est.porDia), mesDias = Array.from({ length: h.getDate() }, (_, i) => iso(new Date(h.getFullYear(), h.getMonth(), i + 1)));
     const gastoDia = new Map(); D.movs.forEach(m => { if (m.tipo === 'salida' && m.fecha >= inicioMes && m.fecha <= hoyS) gastoDia.set(m.fecha, (gastoDia.get(m.fecha) || 0) + m.monto); });
     const maxDia = Math.max(0, ...gastoDia.values()), saldo30 = saldoPorDia(30).map(x => x.v);
+    const cuadros = {
+      tareas: { medio: true, html: a => `<button class="widget w-tareas ${a}" data-va="tareas">
+          <span class="w-et">Tareas</span>
+          <span class="dot w-num" data-cuenta="${pend.length}" data-clave="w-pend">${pend.length}</span>
+          <small>${pend.length ? `${pend.length === 1 ? 'pendiente' : 'pendientes'} · la más cercana <b>${cuando(pend[0].fecha)}</b>` : 'Todo entregado'}</small>
+          <span class="puntos7" aria-hidden="true">${semana.map(f => { const ts = pend.filter(t => t.fecha === f); return `<i class="${ts.some(t => t.tipo === 'examen') ? 'ex' : ts.length ? 'con' : ''} ${f === hoyS ? 'hoy' : ''}"></i>`; }).join('')}</span>
+        </button>` },
+      cumple: { medio: true, html: a => `<button class="widget w-cumple ${a}" data-va="gente">
+          <span class="w-et">Cumpleaños</span>
+          ${hoyC.length ? `<span class="dot w-num rojo">HOY</span><small>cumple <b>${esc(hoyC[0].p.nombre)}</b></small>`
+            : sig ? `<span class="dot w-num" data-cuenta="${sig.dias}" data-clave="w-cumple">${sig.dias}</span><small>${sig.dias === 1 ? 'día' : 'días'} para el de <b>${esc(sig.p.nombre)}</b>${masMes > 0 ? ` y ${masMes} más este mes` : ''}</small>`
+            : `<span class="dot w-num tenue">0</span><small>Agrega los cumpleaños de tu familia y amigos</small>`}
+        </button>` },
+      dinero: { html: () => `<button class="widget ancho w-dinero-c" data-va="dinero">
+          <span class="w-et">Tu dinero</span>
+          <span class="w-fila"><span class="dot w-dinero" data-cuenta="${total}" data-fmt="pesos" data-clave="total">${pesos(total)}</span>${D.ajustes.oculto ? '' : lineaPuntos(saldo30, { w: 140, h: 46, clase: 'w-linea', etiqueta: 'Tu saldo en los últimos 30 días' })}</span>
+          <small>Gastaste <b>${pesos(gastosMes)}</b> en ${MESES[h.getMonth()]}${apartado ? ` · ${pesos(apartado)} apartado en metas` : ''}${teDeben ? ` · te deben ${pesos(teDeben)}` : ''}${debes ? ` · debes ${pesos(debes)}` : ''}</small>
+          ${pres ? `<span class="w-pres" aria-hidden="true"><i data-ancho="${Math.min(100, pres.pct * 100).toFixed(1)}%"${animar ? '' : ` style="width:${Math.min(100, pres.pct * 100).toFixed(1)}%"`} class="${pres.pct >= .8 ? 'r' : ''}"></i></span>` : ''}
+        </button>` },
+      meta: meta && { medio: true, html: a => `<button class="widget w-meta ${a}" data-va="dinero">${anillo(ahorrado(meta.id) / meta.objetivo, pct(ahorrado(meta.id), meta.objetivo))}
+          <span><span class="w-et">Meta</span><b>${esc(meta.nombre)}</b><small>${pesos(ahorrado(meta.id))} de ${pesos(meta.objetivo)}</small></span></button>` },
+      estudio: { medio: true, html: a => `<button class="widget w-estudio ${a}" data-va="tareas">
+          <span class="w-et">Estudio</span>
+          <span class="dot w-num" data-cuenta="${est.total}" data-clave="w-est">${est.total}</span>
+          <small>${est.total ? 'minutos esta semana' : 'Empieza un rato de 25 min'}</small>
+          <span class="w-barras" aria-hidden="true">${est.porDia.map((m, i) => `<i class="${m ? 'con' : ''} ${est.dias[i] === hoyS ? 'hoy' : ''}" style="--h:${(m / maxEst).toFixed(3)};--k:${i}"></i>`).join('')}</span>
+        </button>` },
+      mes: { html: () => `<button class="widget ancho w-mes" data-va="resumen" id="a-resumen">
+          <span class="w-et">Tu mes en puntos</span>
+          <span class="w-mes-pts" aria-hidden="true">${mesDias.map((f, i) => { const v = gastoDia.get(f) || 0, n = !v ? 0 : v <= maxDia * .33 ? 1 : v <= maxDia * .66 ? 2 : 3; return `<i class="h${n}" style="--k:${i}"></i>`; }).join('')}</span>
+          <small>Cada punto es un día de ${MESES[h.getMonth()]}: entre más brilla, más gastaste. Ver tu resumen</small>
+        </button>` },
+    };
+    const porAcabarse = estadoLimites().filter(x => x.pct >= .8), avisoLimites = porAcabarse.length ? `<section class="tarjeta"><h2>Límites por categoría <button data-va="dinero" data-ancla="limites">Ver</button></h2>
+      <div class="lim-hoy">${porAcabarse.slice(0, 4).map(x => `<p>${medidor(x.pct)}<span><b>${esc(x.cat)}</b>: ${textoQueda(x)} de ${pesos(x.tope)}</span></p>`).join('')}</div></section>` : '';
+    const listas = {
+      semana: panelSemana(),
+      entregar: pend.length ? `<section class="tarjeta"><h2>Para entregar <button data-va="tareas">Ver todas</button></h2>
+        <ul class="mini-lista">${pend.slice(0, 4).map(t => { const n = difDias(hoyS, t.fecha); return `<li><span>${esc(t.materia)}${t.tipo === 'examen' ? ' · <span class="rojo">examen</span>' : ''}<br><span class="tenue">${esc(t.texto)}</span></span><span class="cuando ${n <= 1 ? 'rojo' : ''}">${cuando(t.fecha)}</span></li>`; }).join('')}</ul>
+      </section>` : '',
+      cobros: urgentes.length ? `<section class="tarjeta"><h2>Cobros y pagos <button data-va="dinero" data-ancla="deudas">Ver deudas</button></h2>
+        <ul class="mini-lista">${urgentes.slice(0, 4).map(x => { const n = difDias(hoyS, x.limite); return `<li><span>${x.tipo === 'meDeben' ? `${esc(x.quien)} te debe` : `Le debes a ${esc(x.quien)}`}<br><span class="tenue">${pesos(falta(x))}</span></span><span class="cuando ${n <= 0 ? 'rojo' : ''}">${n < 0 ? `venció ${cuando(x.limite)}` : cuando(x.limite)}</span></li>`; }).join('')}</ul>
+      </section>` : '',
+      fijos: porAnotar.length ? `<section class="tarjeta"><h2>Toca anotar <button data-va="dinero" data-ancla="fijos">Ver fijos</button></h2>${porAnotar.map(f => filaFijo(f, true)).join('')}</section>` : '',
+      presupuesto: (pres && pres.pct >= .8 ? `<section class="tarjeta"><h2>Presupuesto de ${MESES[h.getMonth()]} <button data-va="dinero">Ver</button></h2>
+        <p style="margin:0 0 10px">${pres.queda < 0 ? `Te pasaste por <b class="rojo">${pesos(-pres.queda)}</b>.` : `Llevas el ${Math.round(pres.pct * 100)}%: te quedan <b>${pesos(pres.queda)}</b> (${pesos(pres.alDia)} al día).`}</p>
+        <div class="barrita r"><i data-ancho="${Math.min(100, pres.pct * 100).toFixed(1)}%"${animar ? '' : ` style="width:${Math.min(100, pres.pct * 100).toFixed(1)}%"`}></i></div></section>` : '') + avisoLimites,
+      pendientes: misPend.length ? `<section class="tarjeta"><h2>Tus pendientes <button data-va="tareas" data-lista="personal">Ver todos</button></h2>
+        <ul class="mini-lista">${misPend.slice(0, 3).map(x => `<li><span>${esc(x.texto)}</span><span class="cuando ${x.fecha && x.fecha <= hoyS ? 'rojo' : ''}">${x.fecha ? cuando(x.fecha) : ''}</span></li>`).join('')}</ul>
+      </section>` : '',
+    };
     vista.innerHTML = `
       <header class="portada">
         <div class="portada-btns"><button class="icono-btn" id="buscar-todo" aria-label="Buscar en Punto">${ICO.lupa}</button>${botonOjo()}${D.ajustes.pin ? `<button class="icono-btn" id="bloquear" aria-label="Bloquear">${ICO.candado}</button>` : ''}<button class="icono-btn" id="a-ajustes" aria-label="Ajustes">${ICO.ajustes}</button></div>
@@ -38,56 +89,13 @@
       </header>
       ${hayNueva ? `<section class="tarjeta nueva-version" role="status"><p><b>Hay una versión nueva de Punto.</b> Se instala sola cuando salgas de la app, o ahora mismo. Tus datos se quedan igual.</p><button class="btn" id="actualizar">Actualizar ahora</button></section>` : ''}
       ${hoyC.map(x => `<section class="tarjeta hoy-cumple"><span class="dot rojo">Cumpleaños</span><b style="font-size:22px">Hoy cumple ${esc(x.p.nombre)}${x.cumple ? ` ${x.cumple} años` : ''}</b>${x.p.ideas ? `<p class="tenue" style="margin:8px 0 0">Ideas: ${esc(x.p.ideas)}</p>` : ''}<button class="btn-chico whats" data-felicitar="${x.p.id}">Felicitar por WhatsApp</button></section>`).join('')}
-      <div class="widgets">
-        <button class="widget w-tareas" data-va="tareas">
-          <span class="w-et">Tareas</span>
-          <span class="dot w-num" data-cuenta="${pend.length}" data-clave="w-pend">${pend.length}</span>
-          <small>${pend.length ? `${pend.length === 1 ? 'pendiente' : 'pendientes'} · la más cercana <b>${cuando(pend[0].fecha)}</b>` : 'Todo entregado'}</small>
-          <span class="puntos7" aria-hidden="true">${semana.map(f => { const ts = pend.filter(t => t.fecha === f); return `<i class="${ts.some(t => t.tipo === 'examen') ? 'ex' : ts.length ? 'con' : ''} ${f === hoyS ? 'hoy' : ''}"></i>`; }).join('')}</span>
-        </button>
-        <button class="widget w-cumple" data-va="gente">
-          <span class="w-et">Cumpleaños</span>
-          ${hoyC.length ? `<span class="dot w-num rojo">HOY</span><small>cumple <b>${esc(hoyC[0].p.nombre)}</b></small>`
-            : sig ? `<span class="dot w-num" data-cuenta="${sig.dias}" data-clave="w-cumple">${sig.dias}</span><small>${sig.dias === 1 ? 'día' : 'días'} para el de <b>${esc(sig.p.nombre)}</b>${masMes > 0 ? ` y ${masMes} más este mes` : ''}</small>`
-            : `<span class="dot w-num tenue">0</span><small>Agrega los cumpleaños de tu familia y amigos</small>`}
-        </button>
-        <button class="widget ancho w-dinero-c" data-va="dinero">
-          <span class="w-et">Tu dinero</span>
-          <span class="w-fila"><span class="dot w-dinero" data-cuenta="${total}" data-fmt="pesos" data-clave="total">${pesos(total)}</span>${D.ajustes.oculto ? '' : lineaPuntos(saldo30, { w: 140, h: 46, clase: 'w-linea', etiqueta: 'Tu saldo en los últimos 30 días' })}</span>
-          <small>Gastaste <b>${pesos(gastosMes)}</b> en ${MESES[h.getMonth()]}${apartado ? ` · ${pesos(apartado)} apartado en metas` : ''}${teDeben ? ` · te deben ${pesos(teDeben)}` : ''}${debes ? ` · debes ${pesos(debes)}` : ''}</small>
-          ${pres ? `<span class="w-pres" aria-hidden="true"><i data-ancho="${Math.min(100, pres.pct * 100).toFixed(1)}%"${animar ? '' : ` style="width:${Math.min(100, pres.pct * 100).toFixed(1)}%"`} class="${pres.pct >= .8 ? 'r' : ''}"></i></span>` : ''}
-        </button>
-        ${meta ? `<button class="widget w-meta" data-va="dinero">${anillo(ahorrado(meta.id) / meta.objetivo, pct(ahorrado(meta.id), meta.objetivo))}
-          <span><span class="w-et">Meta</span><b>${esc(meta.nombre)}</b><small>${pesos(ahorrado(meta.id))} de ${pesos(meta.objetivo)}</small></span></button>` : ''}
-        <button class="widget w-estudio ${meta ? '' : 'ancho'}" data-va="tareas">
-          <span class="w-et">Estudio</span>
-          <span class="dot w-num" data-cuenta="${est.total}" data-clave="w-est">${est.total}</span>
-          <small>${est.total ? 'minutos esta semana' : 'Empieza un rato de 25 min'}</small>
-          <span class="w-barras" aria-hidden="true">${est.porDia.map((m, i) => `<i class="${m ? 'con' : ''} ${est.dias[i] === hoyS ? 'hoy' : ''}" style="--h:${(m / maxEst).toFixed(3)};--k:${i}"></i>`).join('')}</span>
-        </button>
-        <button class="widget ancho w-mes" data-va="resumen" id="a-resumen">
-          <span class="w-et">Tu mes en puntos</span>
-          <span class="w-mes-pts" aria-hidden="true">${mesDias.map((f, i) => { const v = gastoDia.get(f) || 0, n = !v ? 0 : v <= maxDia * .33 ? 1 : v <= maxDia * .66 ? 2 : 3; return `<i class="h${n}" style="--k:${i}"></i>`; }).join('')}</span>
-          <small>Cada punto es un día de ${MESES[h.getMonth()]}: entre más brilla, más gastaste. Ver tu resumen</small>
-        </button>
-      </div>
-      ${pend.length ? `<section class="tarjeta"><h2>Para entregar <button data-va="tareas">Ver todas</button></h2>
-        <ul class="mini-lista">${pend.slice(0, 4).map(t => { const n = difDias(hoyS, t.fecha); return `<li><span>${esc(t.materia)}${t.tipo === 'examen' ? ' · <span class="rojo">examen</span>' : ''}<br><span class="tenue">${esc(t.texto)}</span></span><span class="cuando ${n <= 1 ? 'rojo' : ''}">${cuando(t.fecha)}</span></li>`; }).join('')}</ul>
-      </section>` : ''}
-      ${urgentes.length ? `<section class="tarjeta"><h2>Cobros y pagos <button data-va="dinero" data-ancla="deudas">Ver deudas</button></h2>
-        <ul class="mini-lista">${urgentes.slice(0, 4).map(x => { const n = difDias(hoyS, x.limite); return `<li><span>${x.tipo === 'meDeben' ? `${esc(x.quien)} te debe` : `Le debes a ${esc(x.quien)}`}<br><span class="tenue">${pesos(falta(x))}</span></span><span class="cuando ${n <= 0 ? 'rojo' : ''}">${n < 0 ? `venció ${cuando(x.limite)}` : cuando(x.limite)}</span></li>`; }).join('')}</ul>
-      </section>` : ''}
-      ${porAnotar.length ? `<section class="tarjeta"><h2>Toca anotar <button data-va="dinero" data-ancla="fijos">Ver fijos</button></h2>${porAnotar.map(f => filaFijo(f, true)).join('')}</section>` : ''}
-      ${pres && pres.pct >= .8 ? `<section class="tarjeta"><h2>Presupuesto de ${MESES[h.getMonth()]} <button data-va="dinero">Ver</button></h2>
-        <p style="margin:0 0 10px">${pres.queda < 0 ? `Te pasaste por <b class="rojo">${pesos(-pres.queda)}</b>.` : `Llevas el ${Math.round(pres.pct * 100)}%: te quedan <b>${pesos(pres.queda)}</b> (${pesos(pres.alDia)} al día).`}</p>
-        <div class="barrita r"><i data-ancho="${Math.min(100, pres.pct * 100).toFixed(1)}%"${animar ? '' : ` style="width:${Math.min(100, pres.pct * 100).toFixed(1)}%"`}></i></div></section>` : ''}
-      ${misPend.length ? `<section class="tarjeta"><h2>Tus pendientes <button data-va="tareas" data-lista="personal">Ver todos</button></h2>
-        <ul class="mini-lista">${misPend.slice(0, 3).map(x => `<li><span>${esc(x.texto)}</span><span class="cuando ${x.fecha && x.fecha <= hoyS ? 'rojo' : ''}">${x.fecha ? cuando(x.fecha) : ''}</span></li>`).join('')}</ul>
-      </section>` : ''}
-      ${sinRespaldo ? `<section class="tarjeta recordatorio"><p><b>Haz un respaldo.</b> Tus datos solo viven en este celular. ${D.ajustes.ultimoRespaldo ? `El último fue ${cuando(D.ajustes.ultimoRespaldo)}.` : 'Todavía no haces ninguno.'}</p><button class="btn sec" id="respaldar">Guardar respaldo</button></section>` : ''}`;
-    $$('[data-va]').forEach(b => b.onclick = () => { vibra(6); if (b.dataset.va === 'tareas') tLista = b.dataset.lista || 'prepa'; ir(b.dataset.va);
+      <div class="widgets">${armarCuadros(cuadros)}</div>
+      ${armarListas(listas)}
+      ${sinRespaldo ? `<section class="tarjeta recordatorio"><p><b>Haz un respaldo.</b> Tus datos solo viven en este celular. ${D.ajustes.ultimoRespaldo ? `El último fue ${cuando(D.ajustes.ultimoRespaldo)}.` : 'Todavía no haces ninguno.'}</p><button class="btn sec" id="respaldar">Guardar respaldo</button></section>` : ''}
+      <div class="pie-hoy"><button class="btn-chico" id="acomodar">Acomodar paneles</button></div>`;
+    $$('[data-va]').forEach(b => b.onclick = () => { vibra(6); if (b.dataset.va === 'tareas') tLista = b.dataset.lista || 'prepa'; ir(b.dataset.va, true, '', b.classList.contains('widget') ? b : null);
       if (b.dataset.ancla) setTimeout(() => { const a = document.getElementById(b.dataset.ancla); if (a) a.scrollIntoView({ behavior: menosMov ? 'auto' : 'smooth', block: 'start' }); }, 120); });
-    $('#a-ajustes').onclick = () => ir('ajustes'); $('#buscar-todo').onclick = hojaBuscarTodo; conectarOjo(); conectarFijos(); conectarMatriz();
+    $('#a-ajustes').onclick = () => ir('ajustes'); $('#buscar-todo').onclick = hojaBuscarTodo; conectarOjo(); conectarFijos(); conectarMatriz(); conectarSemana(); $('#acomodar').onclick = hojaPaneles;
     const ve = $('#ver-enfoque'); if (ve) ve.onclick = abrirEnfoque;
     $$('[data-felicitar]').forEach(b => b.onclick = () => { const p = D.personas.find(x => x.id === b.dataset.felicitar); if (p) felicitar(p); });
     const bq = $('#bloquear'); if (bq) bq.onclick = () => bloquear(false);

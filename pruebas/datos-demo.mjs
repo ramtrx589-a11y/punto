@@ -1,6 +1,7 @@
 // Datos de demostración FICTICIOS para comparar la versión original y la mejorada con el mismo contenido.
 // Nombres y cantidades inventados: no son datos de Valle. Todo se genera relativo a "hoy" para que siempre haya
 // tareas próximas, gastos del mes y cumpleaños cercanos. Determinista: misma fecha, mismos datos.
+import { pathToFileURL } from 'node:url'; // para que también se pueda correr en Windows
 export function datosDemo(hoy = new Date()) {
   const h = new Date(hoy); h.setHours(0, 0, 0, 0);
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -55,4 +56,4 @@ export function datosDemo(hoy = new Date()) {
   };
 }
 // node pruebas/datos-demo.mjs [AAAA-MM-DD] → imprime el JSON de ese día (lo usa prueba_v5.py)
-if (import.meta.url === `file://${process.argv[1]}`) process.stdout.write(JSON.stringify(datosDemo(process.argv[2] ? new Date(`${process.argv[2]}T12:00:00`) : new Date())));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.stdout.write(JSON.stringify(datosDemo(process.argv[2] ? new Date(`${process.argv[2]}T12:00:00`) : new Date())));

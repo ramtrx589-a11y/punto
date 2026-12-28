@@ -25,7 +25,9 @@
     // el contenido de atrás se aleja desde el centro de lo que se está viendo (no desde arriba de la página)
     document.documentElement.style.setProperty('--hoja-y', `${Math.round(scrollY + innerHeight * .42)}px`);
     if (!hojaAbierta && document.activeElement && document.activeElement !== document.body && !panel.contains(document.activeElement)) abridor = document.activeElement;
-    $('#hoja-cuerpo').innerHTML = html; hoja.hidden = false; panel.scrollTop = 0; panel.style.transform = '';
+    $('#hoja-cuerpo').innerHTML = html; hoja.hidden = false;
+    const titulo = $('#hoja-cuerpo h3'); if (titulo) { titulo.id = 'hoja-titulo'; panel.setAttribute('aria-labelledby', 'hoja-titulo'); } else panel.removeAttribute('aria-labelledby'); // el lector de pantalla dice qué se abrió
+    panel.scrollTop = 0; panel.style.transform = '';
     hojaAbierta = true; document.documentElement.classList.add('con-hoja');
     requestAnimationFrame(() => requestAnimationFrame(() => { if (hojaAbierta) hoja.classList.add('abierta'); }));
     if (montar) montar($('#hoja-cuerpo'));
@@ -37,7 +39,8 @@
     hojaAbierta = false; hoja.classList.remove('abierta'); document.documentElement.classList.remove('con-hoja');
     if (panel.contains(document.activeElement)) document.activeElement.blur();
     // el foco regresa al botón que abrió la hoja (si sigue en la pantalla), para no perder el lugar con teclado o lector
-    const volver = abridor; abridor = null;
+    // (si la pantalla se redibujó mientras tanto, se busca el mismo botón por su id)
+    const volver = abridor && !abridor.isConnected && abridor.id ? document.getElementById(abridor.id) : abridor; abridor = null;
     if (volver && volver.isConnected && !volver.closest('[hidden]')) try { volver.focus({ preventScroll: true }); } catch (e) { /* sin foco */ }
     tCierre = setTimeout(() => { hoja.hidden = true; $('#hoja-cuerpo').innerHTML = ''; }, 380);
     historial();
@@ -86,13 +89,26 @@
   const VISTAS = { hoy: vHoy, tareas: vTareas, dinero: vDinero, gente: vGente, ajustes: vAjustes, resumen: vResumen };
   const conVT = typeof document.startViewTransition === 'function';
   // dirPestana: al cambiar de pestaña dentro de una sección (Prepa → Horario) también hay transición, hacia ese lado
-  function ir(s, anim = true, dirPestana = '') {
+  // origen: el cuadro de Hoy que tocaste. Se convierte en la primera tarjeta de esa sección (y al volver, regresa a su lugar).
+  const DESTINO = { dinero: '.saldo-c', tareas: '.estado', gente: '.sigue', resumen: '#vista > .tarjeta' }, claseCuadro = el => [...el.classList].find(c => /^w-/.test(c));
+  let ultimoCuadro = null;
+  const nombrar = (el, si) => { if (el) el.style.viewTransitionName = si ? 'cuadro' : ''; };
+  const aLaVista = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+  function ir(s, anim = true, dirPestana = '', origen = null) {
     if (!VISTAS[s]) s = 'hoy';
     olvidarCalculos();
     const antes = seccion, cambia = s !== antes, y = cambia ? 0 : scrollY; // leer o mover el scroll obliga a medir la página: solo cuando hace falta
     const a = ORDEN.indexOf(antes), b = ORDEN.indexOf(s), dir = dirPestana || (cambia && a >= 0 && b >= 0 ? (b > a ? 'der' : 'izq') : '');
     const usaVT = conVT && anim && (cambia || !!dirPestana) && antes !== null && !menosMov && !document.hidden;
+    let par = null; // [de, a]: los dos extremos del cuadro que se transforma
+    if (usaVT && cambia) {
+      if (origen) { ultimoCuadro = { s, clase: claseCuadro(origen) }; par = [origen, () => (ultimoCuadro.clase === 'w-estudio' ? $('.estudio', vista) : null) || $(DESTINO[s] || '.cab', vista)]; }
+      else if (s === 'hoy' && ultimoCuadro && ultimoCuadro.s === antes) { const de = ultimoCuadro.clase === 'w-estudio' ? $('.estudio', vista) : $(DESTINO[antes] || '.cab', vista), c = ultimoCuadro.clase; if (aLaVista(de)) par = [de, () => $(`.${c}`, vista)]; }
+      if (!origen) ultimoCuadro = null;
+    }
+    let llegada = null;
     const pintar = () => {
+      if (par) nombrar(par[0], false);
       seccion = s; animar = anim; diaVisto = hoyIso(); vista.onclick = null;
       $$('.barra [data-ir]').forEach(x => { const on = x.dataset.ir === s; x.classList.toggle('activo', on); if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
       moverPunto(cambia && antes !== null);
@@ -102,12 +118,13 @@
       vista.className = (!anim ? 'quieta' : dir ? `entra ${dir}` : 'entra') + (usaVT ? ' vt' : '');
       contar(); montarTitulo();
       if (cambia) { if (antes !== null) scrollTo(0, 0); historial(); } else if (y) scrollTo(0, y);
+      if (par) { llegada = par[1](); if (aLaVista(llegada)) nombrar(llegada, true); else llegada = null; }
     };
     // Cambio de sección: la página vieja sale y la nueva entra hacia el lado de la barra (View Transitions).
     // Sin soporte, con "reducir movimiento" o al refrescar la misma sección, se dibuja directo.
     if (usaVT) {
-      const raiz = document.documentElement; raiz.dataset.vt = dir || 'centro';
-      const t = document.startViewTransition(pintar), fin = () => { if (raiz.dataset.vt) delete raiz.dataset.vt; };
+      const raiz = document.documentElement; raiz.dataset.vt = dir || 'centro'; if (par) nombrar(par[0], true);
+      const t = document.startViewTransition(pintar), fin = () => { if (raiz.dataset.vt) delete raiz.dataset.vt; nombrar(llegada, false); };
       t.ready.catch(() => {}); t.updateCallbackDone.catch(() => {}); t.finished.then(fin, fin);
     } else pintar();
   }

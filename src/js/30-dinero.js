@@ -26,13 +26,14 @@
         <div class="tres" style="margin-top:14px"><button class="btn-chico" data-mov="salida"><span class="rojo">−</span> Gasto</button><button class="btn-chico" data-mov="entrada">+ Entrada</button><button class="btn-chico" data-mov="traspaso">⇄ Pasar</button></div>
       </section>
       ${tarjetaPresupuesto()}
+      ${tarjetaLimites()}
       ${tarjetaDeudas()}
       ${tarjetaFijos()}
       <section class="tarjeta"><div class="mes-nav"><button class="icono-btn" id="mes-ant" aria-label="Mes anterior">${ICO.izq}</button><b>${MESES[mesVer.getMonth()]} ${mesVer.getFullYear()}</b><button class="icono-btn" id="mes-sig" aria-label="Mes siguiente" ${esteMes ? 'disabled style="opacity:.3"' : ''}>${ICO.der}</button></div>
         ${graficaMeses(h)}
         <div class="resumen"><div><span>Entró</span><b>${pesos(ent)}</b></div><div><span>Salió</span><b class="rojo">${pesos(sal)}</b></div></div>
         ${compararMes(mesVer)}
-        ${cats.length ? `<h2>En qué se fue</h2>${cats.map(([c, v], i) => `<div class="cat"><div class="fila"><span>${esc(c)}</span><b>${pesos(v)}</b></div><div class="barrita ${i === 0 ? 'r' : ''}"><i data-ancho="${(100 * v / maxCat).toFixed(1)}%"${animar ? '' : ` style="width:${(100 * v / maxCat).toFixed(1)}%"`}></i></div></div>`).join('')}` : ''}
+        ${cats.length ? `<h2>En qué se fue${Object.keys(D.limites).length ? '' : ' <button id="lim-poner">Poner límites</button>'}</h2>${cats.map(([c, v], i) => `<div class="cat"><div class="fila"><span>${esc(c)}</span><b>${pesos(v)}</b></div><div class="barrita ${i === 0 ? 'r' : ''}"><i data-ancho="${(100 * v / maxCat).toFixed(1)}%"${animar ? '' : ` style="width:${(100 * v / maxCat).toFixed(1)}%"`}></i></div></div>`).join('')}` : ''}
         <button class="btn sec btn-resumen" id="ver-resumen">Ver resumen y estadísticas</button>
         <h2 style="margin-top:18px">Movimientos</h2>
         ${delMes.length ? delMes.map(filaMov).join('') : D.movs.length ? `<p class="vacio">Sin movimientos en ${MESES[mesVer.getMonth()]}.</p>` : vacioGlifo('dinero', 'Anota tu primer gasto o entrada con el botón + de abajo.')}
@@ -44,7 +45,7 @@
           : '<p class="vacio">Pon una meta (por ejemplo tu camioneta) y ve apartando dinero hacia ella.</p>'}
       </section>`;
     const verMes = d => { mesVer = d; vibra(5); refrescar(); };
-    $('#pres-ed').onclick = hojaPresupuesto; conectarFijos();
+    $('#pres-ed').onclick = hojaPresupuesto; conectarLimites(); conectarFijos();
     $$('[data-mov]').forEach(b => b.onclick = () => hojaMov({ tipo: b.dataset.mov }));
     $('#mes-ant').onclick = () => verMes(new Date(mesVer.getFullYear(), mesVer.getMonth() - 1, 1));
     $('#mes-sig').onclick = () => { if (!esteMes) verMes(new Date(mesVer.getFullYear(), mesVer.getMonth() + 1, 1)); };

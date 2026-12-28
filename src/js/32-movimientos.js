@@ -24,7 +24,7 @@
   }
   function filaMov(m) {
     const signo = ['entrada', 'retiro', 'prestamo', 'cobro'].includes(m.tipo) ? '+' : m.tipo === 'traspaso' ? '' : '−';
-    return `<button class="mov" data-id="${m.id}"><span>${esc(tituloMov(m))}${m.nota ? `<br><small>${esc(m.nota)}</small>` : ''}</span><span class="m ${m.tipo === 'salida' ? 'sal' : ''}">${signo}${pesos(m.monto)}</span>
+    return `<button class="mov${esRecien(m.id)}" data-id="${m.id}"><span>${esc(tituloMov(m))}${m.nota ? `<br><small>${esc(m.nota)}</small>` : ''}</span><span class="m ${m.tipo === 'salida' ? 'sal' : ''}">${signo}${pesos(m.monto)}</span>
       <small>${cuando(m.fecha)}${m.tipo === 'traspaso' ? '' : m.cuenta ? ` · ${esc(nombreCuenta(m.cuenta))}` : ' · no movió dinero'}</small></button>`;
   }
   function hojaMov(m0) {
@@ -36,14 +36,17 @@
     abrirHoja(`<h3>${T}${metaN ? `: ${esc(metaN)}` : ''}</h3>
       <input class="campo monto ${m.tipo === 'salida' ? 'rojo' : ''}" id="v-monto" inputmode="decimal" placeholder="$0" value="${m.monto !== '' ? m.monto : ''}" aria-label="Cantidad" autocomplete="off">
       ${cats.length ? `<span class="etq">${m.tipo === 'salida' ? 'En qué' : 'De dónde'} <button class="btn-chico" id="ed-cats" style="float:right;padding:2px 12px;font-size:14px">Editar</button></span>
-        <div class="pastillas" id="v-cat">${cats.map(c => `<button class="pastilla ${c === m.categoria ? 'sel' : ''}" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
+        <div class="pastillas" id="v-cat">${cats.map(c => `<button class="pastilla ${c === m.categoria ? 'sel' : ''}" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>${m.tipo === 'salida' ? '<p class="tope" id="v-tope" role="status" hidden></p>' : ''}` : ''}
       <span class="etq">${m.tipo === 'entrada' || m.tipo === 'retiro' ? 'A qué cuenta' : m.tipo === 'traspaso' ? 'Sale de' : 'De qué cuenta'}</span>${cuentasHtml('v-cuenta', m.cuenta)}
       ${m.tipo === 'traspaso' ? `<span class="etq">Entra a</span>${cuentasHtml('v-destino', m.destino)}` : ''}
       <span class="etq">Nota (opcional)</span><input class="campo" id="v-nota" maxlength="120" value="${esc(m.nota)}" placeholder="${m.tipo === 'salida' ? 'Ej. tacos con los del salón' : 'Ej. beca de diciembre'}">
       <span class="etq">Fecha</span><input class="campo" type="date" id="v-fecha" value="${m.fecha}" max="${hoyIso()}">
       <div class="acciones"><button class="btn" id="v-ok">${editando ? 'Guardar cambios' : 'Anotar'}</button>${editando ? '<button class="btn peligro" id="v-borrar">Borrar</button>' : ''}</div>`, c => {
       let cat = m.categoria, cta = m.cuenta, dst = m.destino;
-      if ($('#v-cat', c)) pastillas($('#v-cat', c), v => { cat = v; });
+      // cuánto queda de la categoría con lo que estás escribiendo
+      const tope = $('#v-tope', c), verTope = () => { if (!tope) return; const x = topeCon(cat, $('#v-fecha', c).value, leerMonto($('#v-monto', c).value), m0); tope.hidden = !x; if (x) { tope.innerHTML = `${medidor(x.pct)}<span>${esc(x.cat)}: ${textoQueda(x)} de ${pesos(x.tope)} este mes</span>`; tope.classList.toggle('pasado', x.queda < 0); } };
+      if (tope) { verTope(); $('#v-monto', c).oninput = verTope; $('#v-fecha', c).onchange = verTope; }
+      if ($('#v-cat', c)) pastillas($('#v-cat', c), v => { cat = v; verTope(); });
       pastillas($('#v-cuenta', c), v => { cta = v; });
       if ($('#v-destino', c)) pastillas($('#v-destino', c), v => { dst = v; });
       if ($('#ed-cats', c)) $('#ed-cats', c).onclick = () => { cerrarHoja(); setTimeout(() => hojaLista(m.tipo === 'salida' ? 'Categorías de gastos' : 'De dónde te llega dinero', D.categorias[m.tipo], l => { D.categorias[m.tipo] = l; }, () => hojaMov(m0)), 340); };
@@ -60,14 +63,14 @@
         const nuevo = { id: m.id || uid(), tipo: m.tipo, monto, cuenta: cta, nota: $('#v-nota', c).value.trim(), fecha, creado: m.creado || Date.now() };
         if (cats.length) nuevo.categoria = cat; if (m.tipo === 'traspaso') nuevo.destino = dst; if (m.meta) nuevo.meta = m.meta;
         const i = D.movs.findIndex(x => x.id === m.id), meta = m.meta && D.metas.find(x => x.id === m.meta), antesMeta = meta ? ahorrado(meta.id) : 0;
-        if (editando && i >= 0) D.movs[i] = nuevo; else D.movs.push(nuevo);
+        if (editando && i >= 0) D.movs[i] = nuevo; else { D.movs.push(nuevo); marcarRecien(nuevo.id); }
         guardar(); vibra(12); chispas(e.target); cerrarHoja();
         // llegar a la meta merece fiesta
         if (meta && m.tipo === 'ahorro' && antesMeta < meta.objetivo && ahorrado(meta.id) >= meta.objetivo) {
           setTimeout(() => { vibra([60, 60, 60, 60, 200]); for (let k = 0; k < 3; k++) setTimeout(() => chispas($('.barra .mas'), 28), k * 220); aviso(`¡Llegaste a tu meta: ${meta.nombre}!`); }, 420);
           return setTimeout(refrescar, 340);
         }
-        const s = saldo(cta); aviso(editando ? 'Cambios guardados.' : `Anotado. En ${nombreCuenta(cta)} quedan ${pesos(s)}.`);
+        const s = saldo(cta), tp = m.tipo === 'salida' ? topeCon(cat, fecha, 0) : null; aviso((editando ? 'Cambios guardados.' : `Anotado. En ${nombreCuenta(cta)} quedan ${pesos(s)}.`) + (tp && tp.pct >= .8 ? ` ${cat}: ${textoQueda(tp)}.` : ''));
         if (s < 0) avisoLuego(`Ojo: ${nombreCuenta(cta)} quedó en negativo. Revisa el saldo inicial en Ajustes.`, 2800);
         setTimeout(refrescar, 340);
       };

@@ -23,7 +23,7 @@
         <div><span class="tenue">Promedio general</span><b class="dot promedio-num ${general < apr ? 'rojo' : ''}" data-cuenta="${general}" data-fmt="calif" data-clave="prom">${fmtCalif(general)}</b>
         <small class="tenue">${materias.length} ${materias.length === 1 ? 'materia' : 'materias'}${bajo.length ? ` · <span class="rojo">${bajo.length} abajo de ${fmtCalif(apr)}</span>` : ' · todas aprobadas'}</small></div></section>` : ''}
       <section class="tarjeta"><h2>Por materia</h2>
-        ${materias.length ? materias.map(x => `<button class="materia-calif" data-m="${esc(x.materia)}"><span><b>${esc(x.materia)}</b><small>${x.lista.length} ${x.lista.length === 1 ? 'calificación' : 'calificaciones'}${x.ponderado ? ' · con porcentajes' : ''}</small></span>
+        ${materias.length ? materias.map(x => `<button class="materia-calif" data-m="${esc(x.materia)}"><span><b>${esc(x.materia)}</b><small>${x.lista.length} ${x.lista.length === 1 ? 'calificación' : 'calificaciones'}${x.ponderado ? ' · con porcentajes' : ''}</small>${x.prom < apr ? `<small class="pista">${mayus(pistaPasar(x.materia, x.lista) || 'ya está calificado todo')}</small>` : ''}</span>
             <span class="dot calif-num ${x.prom < apr ? 'rojo' : ''}">${fmtCalif(x.prom)}</span>
             <span class="barrita ${x.prom < apr ? 'r' : ''}"><i data-ancho="${ancho(x.prom)}"${animar ? '' : ` style="width:${ancho(x.prom)}"`}></i></span></button>`).join('')
           : vacioGlifo('calif', 'Anota las calificaciones de tus exámenes, tareas y parciales para ver tu promedio por materia y el general.')}
@@ -38,7 +38,9 @@
     abrirHoja(`<h3>${esc(materia)}</h3><div class="dot deuda-falta ${prom < apr ? 'rojo' : ''}">${fmtCalif(prom)}</div>
       <p class="tenue" style="margin:4px 0 12px">${lista.every(x => x.peso > 0) ? `Promedio con porcentajes (suman ${fmtCalif(lista.reduce((s, x) => s + x.peso, 0))}%)` : 'Promedio de todas'}</p>
       <ul class="lista-edita">${lista.map(x => `<li><button class="fila-calif" data-id="${x.id}"><span>${esc(x.nombre || 'Calificación')}<small>${x.fecha ? cuando(x.fecha) : ''}${x.peso ? ` · ${fmtCalif(x.peso)}%` : ''}</small></span><b class="${x.valor < apr ? 'rojo' : ''}">${fmtCalif(x.valor)}</b></button></li>`).join('')}</ul>
+      ${seccionNecesito(materia, lista)}
       <div class="acciones"><button class="btn" id="mc-nueva">Anotar en ${esc(materia)}</button></div>`, c => {
+      conectarNecesito(c, materia, lista);
       $('#mc-nueva', c).onclick = () => { cerrarHoja(); setTimeout(() => hojaCalif(null, materia), 340); };
       $$('.fila-calif', c).forEach(b => b.onclick = () => { const x = D.calificaciones.find(y => y.id === b.dataset.id); if (x) { cerrarHoja(); setTimeout(() => hojaCalif(x), 340); } });
     });

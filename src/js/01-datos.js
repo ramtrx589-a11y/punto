@@ -4,9 +4,10 @@
     v: 1, t: 0,
     ajustes: { moodle: 'https://moodlesanjose.sems.udg.mx/', pin: null, huella: null, ultimoRespaldo: null, bloqueoMin: 1, vibrar: true, letra: 'normal', oculto: false,
       nombre: '', escala: 100, aprobatoria: 60, enfoqueMin: 25, descansoMin: 5, temporizador: null,
+      avisos: { activo: false, examenes: true, tareas: true, dinero: true, cumples: true, detalle: true }, paneles: { orden: [], ocultos: [] },
       materias: ['Matemáticas', 'Ciencias', 'Química', 'Tutoría', 'Deportes', 'Tecno', 'Educación socioemocional', 'Español', 'Inglés'] },
     tareas: [], movs: [], metas: [], personas: [], deudas: [], pendientes: [], horario: [], calificaciones: [], fijos: [], estudio: [],
-    presupuesto: { total: null },
+    presupuesto: { total: null }, limites: {}, finales: {}, moodle: { cursos: {}, vistos: [] },
     cuentas: [{ id: 'efectivo', nombre: 'Efectivo', inicial: 0 }, { id: 'bienestar', nombre: 'Tarjeta del Bienestar', inicial: 0 }, { id: 'mama', nombre: 'Con mi mamá', inicial: 0 }],
     categorias: { salida: ['Comida', 'Escuela', 'Salidas', 'Ropa', 'Celular', 'Bici', 'Regalos', 'Otros'], entrada: ['Beca', 'Trabajo', 'Páginas web', 'Regalo', 'Otros'] },
   });
@@ -30,7 +31,7 @@
   const fechaOk = x => (typeof x === 'string' && FECHA.test(x) ? x : null);
   function limpiar(d) {
     d.tareas = d.tareas.filter(t => t && fechaOk(t.fecha)).map(t => ({ ...t, id: idOk(t.id), materia: txt(t.materia, 60), texto: txt(t.texto, 300),
-      tipo: t.tipo === 'examen' ? 'examen' : 'tarea', hecha: !!t.hecha, hechaEn: fechaOk(t.hechaEn), creada: num(t.creada) }));
+      tipo: t.tipo === 'examen' ? 'examen' : 'tarea', hecha: !!t.hecha, hechaEn: fechaOk(t.hechaEn), creada: num(t.creada), ...(t.moodle != null && { moodle: txt(t.moodle, 160) }) }));
     d.movs = d.movs.filter(m => m && TIPOS.includes(m.tipo) && fechaOk(m.fecha) && num(m.monto) > 0).map(m => ({ ...m, id: idOk(m.id), monto: num(m.monto), cuenta: m.cuenta == null ? null : idOk(m.cuenta), ...(m.deuda != null && { deuda: idOk(m.deuda) }),
       ...(m.destino != null && { destino: idOk(m.destino) }), ...(m.meta != null && { meta: idOk(m.meta) }), ...(m.categoria != null && { categoria: txt(m.categoria, 40) }),
       nota: txt(m.nota, 120), creado: num(m.creado) }));
@@ -73,6 +74,16 @@
     a.enfoqueMin = entero(a.enfoqueMin, 5, 120) ? Number(a.enfoqueMin) : 25; a.descansoMin = entero(a.descansoMin, 1, 60) ? Number(a.descansoMin) : 5;
     const tm = a.temporizador;
     a.temporizador = tm && num(tm.fin) > 0 && num(tm.min) > 0 ? { fin: num(tm.fin), min: num(tm.min), materia: tm.materia == null ? null : txt(tm.materia, 40), pausa: num(tm.pausa) > 0 ? num(tm.pausa) : null, descanso: tm.descanso === true } : null;
+    // versión 6. Van en llaves nuevas de primer nivel: la versión 5 las conserva sin entenderlas (dentro de "presupuesto" las borraría)
+    const objeto = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+    d.limites = Object.fromEntries(Object.entries(objeto(d.limites)).map(([c, v]) => [txt(c, 30), num(v)]).filter(([c, v]) => c && v > 0));
+    d.finales = Object.fromEntries(Object.entries(objeto(d.finales)).filter(([m, f]) => m && f && typeof f === 'object')
+      .map(([m, f]) => [txt(m, 40), { vale: entero(f.vale, 5, 95) ? Number(f.vale) : null, meta: num(f.meta) > 0 && num(f.meta) <= 1 ? num(f.meta) : null }]).filter(([, f]) => f.vale || f.meta));
+    const mo = objeto(d.moodle);
+    d.moodle = { cursos: Object.fromEntries(Object.entries(objeto(mo.cursos)).map(([c, m]) => [txt(c, 120), txt(m, 40)]).filter(([, m]) => m)), vistos: (Array.isArray(mo.vistos) ? mo.vistos : []).map(x => txt(x, 160)).filter(Boolean).slice(-600) };
+    const av = objeto(a.avisos), pa = objeto(a.paneles), ids = l => (Array.isArray(l) ? [...new Set(l.map(x => txt(x, 20)).filter(x => /^[a-z]+$/.test(x)))] : []);
+    a.avisos = { activo: av.activo === true, examenes: av.examenes !== false, tareas: av.tareas !== false, dinero: av.dinero !== false, cumples: av.cumples !== false, detalle: av.detalle !== false };
+    a.paneles = { orden: ids(pa.orden), ocultos: ids(pa.ocultos) };
     d.v = 1; d.t = num(d.t);
     return d;
   }

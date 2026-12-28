@@ -11,10 +11,37 @@ Se instala desde Chrome con "Instalar app".
   - `03-navegacion` secciones, hojas de abajo y botón de atrás · `04-compartir` WhatsApp, Google Calendar, CSV y "Compartir a Punto"
   - `05-gestos` onda de puntos y deslizar tareas · `10-hoy` · `20-tareas` · `21-pendientes` · `22-horario` · `23-calificaciones`
   - `24-estudio` temporizador · `30-dinero` · `31-deudas` · `32-movimientos` · `33-presupuesto` · `34-fijos` · `40-cumples`
+  - `08-copias` copias automáticas · `11-paneles` orden de los paneles y próximos 7 días · `25-necesito` calculadora de calificaciones
+  - `26-traer-moodle` lee el calendario de Moodle (.ics) · `35-limites` límites por categoría y ritmo del mes · `52-avisos` avisos en el celular
   - `06-matriz` la matriz Glyph de Hoy · `07-graficas` línea de puntos, tablas de datos y globos al tocar
   - `50-ajustes` ajustes y respaldo · `60-candado` PIN y huella · `70-resumen` estadísticas · `71-buscar` búsqueda en todo · `90-arranque` arranque y versión nueva
-- `src/app.css`: el estilo. `src/index.html`: la página base. `src/sw.js`: el modo sin internet.
+- `src/comun/agenda.js`: qué hay en cada día. Lo usan la app y `sw.js`, para que los avisos digan lo mismo que ves en Hoy.
+- `src/app.css`: el estilo. `src/index.html`: la página base. `src/sw.js`: el modo sin internet y los avisos.
 - `fuentes/doto-punto.woff2`: la fuente de puntos (Doto, licencia OFL en `fuentes/OFL-doto.txt`), recortada a los caracteres que usa la app.
+
+## Dónde quedan tus datos
+
+- `localStorage` (`punto-datos`) e IndexedDB (`punto`, versión 1): tus datos. No subas esa versión: la app anterior ya no podría abrirlos.
+- IndexedDB `punto-copias`: 14 copias del día y 6 de antes de reemplazar o borrar todo. Es otra base, así que una falla ahí no toca tus datos.
+- IndexedDB `punto-avisos`: solo cuándo salió el último aviso.
+- Lo nuevo de la versión 6 va en llaves nuevas (`limites`, `finales`, `moodle`, `ajustes.avisos`, `ajustes.paneles`). La versión 5 las conserva.
+
+Los avisos usan Periodic Background Sync: solo funcionan con Punto instalado desde Chrome, Chrome elige la hora y deja al menos 12 h entre uno y otro.
+
+## Movimiento
+
+Solo se anima `transform`, `opacity`, `clip-path` y `filter`. Con «reducir movimiento» activado en el celular, todo cambia al instante.
+
+| Qué | Cuándo | Qué comunica | Duración |
+|---|---|---|---|
+| El cuadro de Hoy se transforma en su tarjeta | al tocarlo, y de regreso | de dónde salió lo que abriste | 420 ms |
+| Marcador de «Próximos 7 días» | al elegir un día | qué día estás viendo | 420 ms |
+| Paneles que se reacomodan | al subirlos, bajarlos u ocultarlos | cuál cambió de lugar | 300 ms |
+| Regla de puntos de la calculadora | al mover la meta | qué tan lejos estás | 180–300 ms |
+| Tarea nueva | al guardarla o traerla de Moodle | dónde quedó | 420 ms |
+| Medidores de límites y ritmo del mes | al entrar a Dinero | cuánto llevas | 300–500 ms cada uno |
+
+La versión 6 quitó la rueda de puntos de Tareas que giraba sin parar: ahora es fija y marca tu avance.
 
 ## Cómo se publica un cambio
 
@@ -38,6 +65,7 @@ python pruebas/prueba_v2.py         # diseño, errores corregidos, botón de atr
 python pruebas/prueba_v3.py         # deudas, pendientes, buscar, ocultar cantidades, tamaño del texto
 python pruebas/prueba_v4.py         # horario, calificaciones, estudio, presupuesto, fijos, WhatsApp, Calendar, CSV, gestos
 python pruebas/prueba_v5.py http://localhost:8077/ [URL de la v4]   # matriz, transiciones, búsqueda, Resumen, compatibilidad con la v4
+python pruebas/prueba_v6.py http://localhost:8077/ [URL de la v5]   # copias, calculadora, límites, Moodle, avisos, paneles, compatibilidad con la v5
 python pruebas/prueba_actualizacion.py   # que una versión nueva sí llegue a la app instalada (con y sin PIN); no necesita servidor
 ```
 

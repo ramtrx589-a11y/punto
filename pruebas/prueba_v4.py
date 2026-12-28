@@ -27,13 +27,13 @@ async def deslizar(pg, sel, dx):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        # ================= con la hora fija: lunes 21 de diciembre de 2026, 8:10 a. m. =================
+        # ================= con la hora fija: lunes 14 de julio de 2025, 8:10 a. m. (nombres, fechas y cantidades inventados) =================
         ctx = await nuevo_ctx(b); pg = await ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append('ERR ' + str(e))); pg.on('console', lambda m: m.type == 'error' and errs.append('CON ' + m.text))
-        await pg.clock.set_fixed_time('2026-12-21T08:10:00-06:00')
+        await pg.clock.set_fixed_time('2025-07-14T08:10:00-06:00')
         await pg.goto(U); await pg.wait_for_timeout(1500)
         espera = lambda ms=500: pg.wait_for_timeout(ms)
-        ok('Hoy es lunes 21', (await pg.inner_text('.dia-num')).strip() == '21')
+        ok('Hoy es lunes 14', (await pg.inner_text('.dia-num')).strip() == '14')
 
         # ---------- pestañas de la escuela ----------
         await pg.click('.barra [data-ir=tareas]'); await espera(600)
@@ -121,30 +121,30 @@ async def main():
         await pg.click('#escala [data-v="100"]'); await espera(400)
         ok('y de regreso', await pg.evaluate("PUNTO.datos.calificaciones.find(x => x.nombre === 'Examen').valor") == 55)
         # nombre
-        await pg.fill('#nombre', 'Valle'); await pg.press('#nombre', 'Tab'); await espera(300)
+        await pg.fill('#nombre', 'Bruno'); await pg.press('#nombre', 'Tab'); await espera(300)
         await pg.click('#volver'); await espera(800)
-        ok('el saludo usa tu nombre', 'Buenos días, Valle.' in await pg.inner_text('.portada-saludo'), await pg.inner_text('.portada-saludo'))
+        ok('el saludo usa tu nombre', 'Buenos días, Bruno.' in await pg.inner_text('.portada-saludo'), await pg.inner_text('.portada-saludo'))
 
         # ---------- presupuesto, fijos y comparación ----------
         await pg.click('.barra [data-ir=dinero]'); await espera(700)
         await pg.click('#pres-ed'); await espera(500); await pg.fill('#pr-monto', '1000'); await pg.click('#pr-ok'); await espera(900)
         ok('presupuesto puesto: te quedan $1,000', '$1,000' in await pg.inner_text('.presupuesto') and 'te quedan' in await pg.inner_text('.presupuesto'))
-        ok('dice cuánto puedes gastar al día (11 días)', '$90.91' in await pg.inner_text('.presupuesto') and '11 días' in await pg.inner_text('.presupuesto'), await pg.inner_text('.pres-nota'))
+        ok('dice cuánto puedes gastar al día (18 días)', '$55.56' in await pg.inner_text('.presupuesto') and '18 días' in await pg.inner_text('.presupuesto'), await pg.inner_text('.pres-nota'))
         # gastos del mes pasado y de este
-        await pg.evaluate("""(() => { const d = PUNTO.datos; d.movs.push({ id: 'a1', tipo: 'salida', monto: 300, cuenta: 'efectivo', categoria: 'Comida', nota: '', fecha: '2026-11-10', creado: 1 },
-          { id: 'a2', tipo: 'salida', monto: 850, cuenta: 'efectivo', categoria: 'Comida', nota: '', fecha: '2026-12-05', creado: 2 }); })()""")
+        await pg.evaluate("""(() => { const d = PUNTO.datos; d.movs.push({ id: 'a1', tipo: 'salida', monto: 300, cuenta: 'efectivo', categoria: 'Comida', nota: '', fecha: '2025-06-10', creado: 1 },
+          { id: 'a2', tipo: 'salida', monto: 850, cuenta: 'efectivo', categoria: 'Comida', nota: '', fecha: '2025-07-05', creado: 2 }); })()""")
         await pg.click('.barra [data-ir=hoy]'); await espera(800)
         ok('Hoy avisa cuando llevas más del 80% del presupuesto', 'Llevas el 85%' in await pg.inner_text('#vista'))
         await pg.click('.barra [data-ir=dinero]'); await espera(700)
-        ok('compara con el mes pasado a estas fechas', '$550 más que noviembre a estas fechas' in await pg.inner_text('.comparar'), await pg.inner_text('.comparar'))
+        ok('compara con el mes pasado a estas fechas', '$550 más que junio a estas fechas' in await pg.inner_text('.comparar'), await pg.inner_text('.comparar'))
         ok('la barra del presupuesto en rojo al pasar del 80%', 'r' in (await pg.get_attribute('.pres-barra', 'class')).split())
         await pg.click('#fijo-nuevo'); await espera(500)
         await pg.fill('#fj-nombre', 'Recarga'); await pg.fill('#fj-monto', '100'); await pg.fill('#fj-dia', '32'); await pg.click('#fj-cat .pastilla:has-text("Celular")'); await pg.click('#fj-ok'); await espera(300)
         ok('valida el día del mes', 'del 1 al 31' in await pg.inner_text('#aviso'))
-        await pg.fill('#fj-dia', '21'); await pg.click('#fj-ok'); await espera(900)
+        await pg.fill('#fj-dia', '14'); await pg.click('#fj-ok'); await espera(900)
         await pg.click('#fijo-nuevo'); await espera(500)
-        await pg.click('#fj-tipo [data-v=entrada]'); await pg.fill('#fj-nombre', 'Beca'); await pg.fill('#fj-monto', '1900'); await pg.fill('#fj-dia', '28'); await pg.click('#fj-cat .pastilla:has-text("Beca")'); await pg.click('#fj-cta .pastilla >> nth=1'); await pg.click('#fj-ok'); await espera(900)
-        ok('el de hoy dice "Toca anotarlo" y el del 28 no', 'Toca anotarlo' in await pg.inner_text('.fijo:has-text("Recarga")') and 'El día 28' in await pg.inner_text('.fijo:has-text("Beca")'))
+        await pg.click('#fj-tipo [data-v=entrada]'); await pg.fill('#fj-nombre', 'Mesada'); await pg.fill('#fj-monto', '640'); await pg.fill('#fj-dia', '27'); await pg.click('#fj-cat .pastilla:has-text("Beca")'); await pg.click('#fj-cta .pastilla >> nth=1'); await pg.click('#fj-ok'); await espera(900)
+        ok('el de hoy dice "Toca anotarlo" y el del 27 no', 'Toca anotarlo' in await pg.inner_text('.fijo:has-text("Recarga")') and 'El día 27' in await pg.inner_text('.fijo:has-text("Mesada")'))
         await pg.click('.barra [data-ir=hoy]'); await espera(800)
         ok('Hoy muestra lo que toca anotar', 'Toca anotar' in await pg.inner_text('#vista') and 'Recarga' in await pg.inner_text('#vista'))
         n0 = await pg.evaluate('PUNTO.datos.movs.length')
@@ -157,31 +157,31 @@ async def main():
         await pg.click('.barra [data-ir=dinero]'); await espera(700)
         await pg.click('[data-saltar]'); await espera(600)
         ok('saltar este mes', 'Ya anotado este mes' in await pg.inner_text('.fijo:has-text("Recarga")'))
-        await pg.click('[data-fijo-ed]:has-text("Beca")'); await espera(500); await pg.click('#fj-borrar'); await espera(600)
-        ok('borrar un fijo', await pg.locator('.fijo:has-text("Beca")').count() == 0)
+        await pg.click('[data-fijo-ed]:has-text("Mesada")'); await espera(500); await pg.click('#fj-borrar'); await espera(600)
+        ok('borrar un fijo', await pg.locator('.fijo:has-text("Mesada")').count() == 0)
         await pg.click('#aviso button'); await espera(500)
 
         # ---------- deudas: WhatsApp y calendario ----------
-        await pg.evaluate("""(() => { const d = PUNTO.datos; d.deudas.push({ id: 'dd', tipo: 'meDeben', quien: 'Toño', monto: 250, nota: 'camión', fecha: '2026-12-10', limite: '2026-12-24', creada: 1 }); })()""")
+        await pg.evaluate("""(() => { const d = PUNTO.datos; d.deudas.push({ id: 'dd', tipo: 'meDeben', quien: 'Ramiro', monto: 250, nota: 'camión', fecha: '2025-07-03', limite: '2025-07-17', creada: 1 }); })()""")
         await pg.click('.barra [data-ir=hoy]'); await espera(400); await pg.click('.barra [data-ir=dinero]'); await espera(700)
         await pg.click('#ojo'); await espera(500)
         await pg.click('[data-deuda]'); await espera(500); await pg.click('#v-whats'); await espera(200)
         url = (await pg.evaluate('window.__abiertos'))[-1]
-        ok('recordar por WhatsApp abre el mensaje con la cantidad real (aunque estén ocultas)', url.startswith('https://wa.me/?text=') and '$250' in urllib.parse.unquote(url) and 'Toño' in urllib.parse.unquote(url), urllib.parse.unquote(url))
+        ok('recordar por WhatsApp abre el mensaje con la cantidad real (aunque estén ocultas)', url.startswith('https://wa.me/?text=') and '$250' in urllib.parse.unquote(url) and 'Ramiro' in urllib.parse.unquote(url), urllib.parse.unquote(url))
         await pg.click('#v-cal'); await espera(200)
         url = (await pg.evaluate('window.__abiertos'))[-1]
-        ok('agregar el cobro a Google Calendar con su fecha', 'calendar.google.com' in url and 'dates=20261224%2F20261225' in url, url[:160])
+        ok('agregar el cobro a Google Calendar con su fecha', 'calendar.google.com' in url and 'dates=20250717%2F20250718' in url, url[:160])
         await pg.keyboard.press('Escape'); await espera(400); await pg.click('#ojo'); await espera(400)
 
         # ---------- cumpleaños: felicitar y calendario ----------
-        await pg.evaluate("""PUNTO.datos.personas.push({ id: 'pp', nombre: 'Thayli', dia: 21, mes: 12, anio: 2015 })""")
+        await pg.evaluate("""PUNTO.datos.personas.push({ id: 'pp', nombre: 'Nadia', dia: 14, mes: 7, anio: 2012 })""")
         await pg.click('.barra [data-ir=hoy]'); await espera(900)
         await pg.click('[data-felicitar]'); await espera(200)
         url = urllib.parse.unquote((await pg.evaluate('window.__abiertos'))[-1])
-        ok('felicitar por WhatsApp desde Hoy', 'wa.me' in url and 'Feliz cumpleaños, Thayli' in url, url)
+        ok('felicitar por WhatsApp desde Hoy', 'wa.me' in url and 'Feliz cumpleaños, Nadia' in url, url)
         await pg.click('.barra [data-ir=gente]'); await espera(600); await pg.click('.persona'); await espera(500); await pg.click('#p-cal'); await espera(200)
         url = (await pg.evaluate('window.__abiertos'))[-1]
-        ok('agregar el cumpleaños al calendario cada año', 'recur=RRULE%3AFREQ%3DYEARLY' in url and 'dates=20261221' in url, url[:200])
+        ok('agregar el cumpleaños al calendario cada año', 'recur=RRULE%3AFREQ%3DYEARLY' in url and 'dates=20250714' in url, url[:200])
         await pg.keyboard.press('Escape'); await espera(400)
 
         # ---------- tarea: calendario y deslizar ----------
@@ -190,7 +190,7 @@ async def main():
         await pg.fill('#t-texto', 'Exposición'); await pg.click('#t-anotar'); await espera(800)
         await pg.click('#lista-pend .mas-op >> nth=0'); await espera(500); await pg.click('#e-cal'); await espera(200)
         url = (await pg.evaluate('window.__abiertos'))[-1]; q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
-        ok('agregar la tarea a Google Calendar', 'calendar.google.com' in url and q['text'] == ['Entregar: Química'] and q['dates'] == ['20261221/20261222'], str(q))
+        ok('agregar la tarea a Google Calendar', 'calendar.google.com' in url and q['text'] == ['Entregar: Química'] and q['dates'] == ['20250714/20250715'], str(q))
         await pg.keyboard.press('Escape'); await espera(500)
         await deslizar(pg, '#lista-pend .tarea >> nth=0', 160); await espera(1300)
         ok('deslizar a la derecha entrega la tarea', await pg.evaluate("PUNTO.datos.tareas.filter(t => t.hecha).length") == 1)

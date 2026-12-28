@@ -14,7 +14,7 @@
     const nHechas = D.tareas.filter(t => t.hecha).length, hechas = D.tareas.filter(t => t.hecha).sort((a, b) => cmp(b.hechaEn || '', a.hechaEn || '')).slice(0, 15);
     const lunes = masDias(h, -((h.getDay() + 6) % 7)), semana = Array.from({ length: 7 }, (_, i) => masDias(lunes, i));
     const tareasSemana = pend.filter(t => t.fecha >= iso(semana[0]) && t.fecha <= iso(semana[6]));
-    const n = pend.length, primera = pend[0];
+    const n = pend.length, primera = pend[0], todasSemana = D.tareas.filter(t => t.fecha >= iso(semana[0]) && t.fecha <= iso(semana[6])), deSemana = todasSemana.length, hechasSemana = todasSemana.filter(t => t.hecha).length;
     if (!D.ajustes.materias.includes(tMateria)) tMateria = null;
     if (!tMateria) { const sug = materiaSugerida(); if (sug && D.ajustes.materias.includes(sug)) tMateria = sug; } // la clase de ahorita (o la que acaba de terminar)
     const racha = rachaATiempo();
@@ -24,7 +24,7 @@
     vista.innerHTML = `
       <div class="cab"><div><h1>Tareas prepa</h1><p>${larga(h)}</p></div><button class="btn-chico" id="moodle">Moodle</button></div>
       ${segmento()}
-      <div class="estado">${matriz(n > 0)}<div><b>${n ? `${n} ${n === 1 ? 'pendiente' : 'pendientes'}` : 'Todo entregado'}</b><span>${n ? `La más cercana: ${cuando(primera.fecha)}` : 'Nada pendiente'}</span>${racha >= 2 ? `<span class="racha"><i></i>${racha} entregas seguidas a tiempo</span>` : ''}</div></div>
+      <div class="estado">${matriz(hechasSemana, deSemana)}<div><b>${n ? `${n} ${n === 1 ? 'pendiente' : 'pendientes'}` : 'Todo entregado'}</b><span>${n ? `La más cercana: ${cuando(primera.fecha)}` : 'Nada pendiente'}</span>${deSemana ? `<span class="avance-sem">Esta semana: ${hechasSemana} de ${deSemana} ${deSemana === 1 ? 'entregada' : 'entregadas'}</span>` : ''}${racha >= 2 ? `<span class="racha"><i></i>${racha} entregas seguidas a tiempo</span>` : ''}</div></div>
       ${tarjetaEstudio()}
       <section class="tarjeta"><h2>Esta semana <span>${tareasSemana.length ? `${tareasSemana.length} ${tareasSemana.length === 1 ? 'tarea' : 'tareas'}` : 'Sin tareas'}</span></h2>
         <div class="semana">${'LMMJVSD'.split('').map(l => `<span class="ld" aria-hidden="true">${l}</span>`).join('')}
@@ -42,12 +42,12 @@
           <label class="pastilla ${enLista ? '' : 'sel'}" style="position:relative"><span id="t-otra-txt">${enLista ? 'Otra fecha' : cuando(tFecha)}</span><input type="date" id="t-otra" min="${hoyS}" aria-label="Elegir otra fecha" style="position:absolute;inset:0;opacity:0;width:100%"></label></div>
         <div class="acciones"><button class="btn" id="t-anotar">Anotar ${tTipo}</button></div>
       </section>
-      <section class="tarjeta" id="lista-pend"><h2>Pendientes</h2>
+      <section class="tarjeta" id="lista-pend"><h2>Pendientes <button id="traer-moodle">Traer de Moodle</button></h2>
         ${n ? Object.entries(grupos).map(([f, ts]) => { const dd = difDias(hoyS, f); return `<p class="grupo-t ${dd <= 1 ? 'rojo' : ''}">${dd < 0 ? `Se pasó la fecha (${cuando(f)})` : dd === 0 ? 'Vence hoy' : dd === 1 ? 'Mañana' : larga(deIso(f))}</p>${ts.map(filaTarea).join('')}`; }).join('')
           : vacioGlifo('tareas', 'No tienes nada pendiente. Cuando anotes algo aparece aquí.')}
       </section>
       ${hechas.length ? `<section class="tarjeta"><details><summary class="tenue" style="cursor:pointer">Entregadas (${nHechas})</summary><div style="margin-top:10px">${hechas.map(filaTarea).join('')}</div></details></section>` : ''}`;
-    $('#moodle').onclick = abrirMoodle; conectarSegmento(); conectarEstudio();
+    $('#moodle').onclick = abrirMoodle; $('#traer-moodle').onclick = hojaTraer; conectarSegmento(); conectarEstudio();
     pastillas($('#t-materias'), v => { tMateria = v; });
     $('#t-texto').oninput = e => { tTexto = e.target.value; };
     $('#t-tipo').onclick = e => { const b = e.target.closest('button'); if (!b) return; vibra(5); tTipo = b.dataset.v; $$('#t-tipo button').forEach(x => x.classList.toggle('sel', x === b)); $('#t-anotar').textContent = `Anotar ${tTipo}`; };
@@ -58,10 +58,10 @@
       const texto = $('#t-texto').value.trim();
       if (!tMateria) return error('Elige la materia.');
       if (!texto) { $('#t-texto').focus(); return error('Escribe qué hay que hacer.'); }
-      D.tareas.push({ id: uid(), materia: tMateria, texto, tipo: tTipo, fecha: tFecha, hecha: false, creada: Date.now() });
-      guardar(); vibra(12); chispas(e.target); aviso(`Anotada para ${cuando(tFecha)}.`);
+      const id = uid(); D.tareas.push({ id, materia: tMateria, texto, tipo: tTipo, fecha: tFecha, hecha: false, creada: Date.now() });
+      guardar(); marcarRecien(id); vibra(12); chispas(e.target); aviso(`Anotada para ${cuando(tFecha)}.`);
       tMateria = null; tTipo = 'tarea'; tTexto = ''; $('#t-texto').blur();
-      setTimeout(() => enSeccion('tareas', refrescar), 250);
+      setTimeout(() => enSeccion('tareas', () => reacomodar(refrescar)), 250);
     };
     conectarTareas();
   }
@@ -70,7 +70,7 @@
     for (const t of hechas) { if (t.hechaEn <= t.fecha) n++; else break; }
     return n;
   }
-  const filaTarea = t => `<div class="tarea ${t.hecha ? 'hecha' : ''}" data-id="${t.id}"><button class="palomita ${t.hecha ? 'on' : ''}" aria-label="${t.hecha ? 'Marcar como pendiente' : 'Marcar como entregada'}" aria-pressed="${t.hecha}">${PALOMITA}</button>
+  const filaTarea = t => `<div class="tarea ${t.hecha ? 'hecha' : ''}${esRecien(t.id)}" data-id="${t.id}"><button class="palomita ${t.hecha ? 'on' : ''}" aria-label="${t.hecha ? 'Marcar como pendiente' : 'Marcar como entregada'}" aria-pressed="${t.hecha}">${PALOMITA}</button>
     <div><span class="materia">${esc(t.materia)}${t.tipo === 'examen' ? '<span class="marca-examen">examen</span>' : ''}</span><p>${esc(t.texto)}</p></div><button class="mas-op" aria-label="Opciones">⋯</button></div>`;
   function conectarTareas() {
     vista.onclick = e => {
