@@ -52,26 +52,26 @@
           <span class="w-barras" aria-hidden="true">${est.porDia.map((m, i) => `<i class="${m ? 'con' : ''} ${est.dias[i] === hoyS ? 'hoy' : ''}" style="--h:${(m / maxEst).toFixed(3)};--k:${i}"></i>`).join('')}</span>
         </button>` },
       mes: { html: () => `<button class="widget ancho w-mes" data-va="resumen" id="a-resumen">
-          <span class="w-et">Tu mes en puntos</span>
-          <span class="w-mes-pts" aria-hidden="true">${mesDias.map((f, i) => { const v = gastoDia.get(f) || 0, n = !v ? 0 : v <= maxDia * .33 ? 1 : v <= maxDia * .66 ? 2 : 3; return `<i class="h${n}" style="--k:${i}"></i>`; }).join('')}</span>
-          <small>Cada punto es un día de ${MESES[h.getMonth()]}: entre más brilla, más gastaste. Ver tu resumen</small>
+          <span class="w-et">Tu mes, una galaxia</span>
+          ${galaxiaMes(mesDias.map(f => gastoDia.get(f) || 0), new Date(h.getFullYear(), h.getMonth() + 1, 0).getDate(), maxDia)}
+          <small>Cada estrella es un día de ${MESES[h.getMonth()]}: entre más brilla, más gastaste. Ver tu resumen</small>
         </button>` },
     };
-    const porAcabarse = estadoLimites().filter(x => x.pct >= .8), avisoLimites = porAcabarse.length ? `<section class="tarjeta"><h2>Límites por categoría <button data-va="dinero" data-ancla="limites">Ver</button></h2>
+    const porAcabarse = estadoLimites().filter(x => x.pct >= .8), avisoLimites = porAcabarse.length ? `<section class="tarjeta de-dinero"><h2>Límites por categoría <button data-va="dinero" data-ancla="limites">Ver</button></h2>
       <div class="lim-hoy">${porAcabarse.slice(0, 4).map(x => `<p>${medidor(x.pct)}<span><b>${esc(x.cat)}</b>: ${textoQueda(x)} de ${pesos(x.tope)}</span></p>`).join('')}</div></section>` : '';
     const listas = () => ({
       semana: panelSemana(),
-      entregar: pend.length ? `<section class="tarjeta"><h2>Para entregar <button data-va="tareas">Ver todas</button></h2>
+      entregar: pend.length ? `<section class="tarjeta de-tareas"><h2>Para entregar <button data-va="tareas">Ver todas</button></h2>
         <ul class="mini-lista">${pend.slice(0, 4).map(t => { const n = difDias(hoyS, t.fecha); return `<li><span>${esc(t.materia)}${t.tipo === 'examen' ? ' · <span class="rojo">examen</span>' : ''}<br><span class="tenue">${esc(t.texto)}</span></span><span class="cuando ${n <= 1 ? 'rojo' : ''}">${cuando(t.fecha)}</span></li>`; }).join('')}</ul>
       </section>` : '',
-      cobros: urgentes.length ? `<section class="tarjeta"><h2>Cobros y pagos <button data-va="dinero" data-ancla="deudas">Ver deudas</button></h2>
+      cobros: urgentes.length ? `<section class="tarjeta de-dinero"><h2>Cobros y pagos <button data-va="dinero" data-ancla="deudas">Ver deudas</button></h2>
         <ul class="mini-lista">${urgentes.slice(0, 4).map(x => { const n = difDias(hoyS, x.limite); return `<li><span>${x.tipo === 'meDeben' ? `${esc(x.quien)} te debe` : `Le debes a ${esc(x.quien)}`}<br><span class="tenue">${pesos(falta(x))}</span></span><span class="cuando ${n <= 0 ? 'rojo' : ''}">${n < 0 ? `venció ${cuando(x.limite)}` : cuando(x.limite)}</span></li>`; }).join('')}</ul>
       </section>` : '',
-      fijos: porAnotar.length ? `<section class="tarjeta"><h2>Toca anotar <button data-va="dinero" data-ancla="fijos">Ver fijos</button></h2>${porAnotar.map(f => filaFijo(f, true)).join('')}</section>` : '',
-      presupuesto: (pres && pres.pct >= .8 ? `<section class="tarjeta"><h2>Presupuesto de ${MESES[h.getMonth()]} <button data-va="dinero">Ver</button></h2>
+      fijos: porAnotar.length ? `<section class="tarjeta de-dinero"><h2>Toca anotar <button data-va="dinero" data-ancla="fijos">Ver fijos</button></h2>${porAnotar.map(f => filaFijo(f, true)).join('')}</section>` : '',
+      presupuesto: (pres && pres.pct >= .8 ? `<section class="tarjeta de-dinero"><h2>Presupuesto de ${MESES[h.getMonth()]} <button data-va="dinero">Ver</button></h2>
         <p style="margin:0 0 10px">${pres.queda < 0 ? `Te pasaste por <b class="rojo">${pesos(-pres.queda)}</b>.` : `Llevas el ${Math.round(pres.pct * 100)}%: te quedan <b>${pesos(pres.queda)}</b> (${pesos(pres.alDia)} al día).`}</p>
         <div class="barrita r"><i data-ancho="${Math.min(100, pres.pct * 100).toFixed(1)}%"${animar ? '' : ` style="width:${Math.min(100, pres.pct * 100).toFixed(1)}%"`}></i></div></section>` : '') + avisoLimites,
-      pendientes: misPend.length ? `<section class="tarjeta"><h2>Tus pendientes <button data-va="tareas" data-lista="personal">Ver todos</button></h2>
+      pendientes: misPend.length ? `<section class="tarjeta de-personal"><h2>Tus pendientes <button data-va="tareas" data-lista="personal">Ver todos</button></h2>
         <ul class="mini-lista">${misPend.slice(0, 3).map(x => `<li><span>${esc(x.texto)}</span><span class="cuando ${x.fecha && x.fecha <= hoyS ? 'rojo' : ''}">${x.fecha ? cuando(x.fecha) : ''}</span></li>`).join('')}</ul>
       </section>` : '',
     });
@@ -90,7 +90,7 @@
       </header>
       ${hayNueva ? `<section class="tarjeta nueva-version" role="status"><p><b>Hay una versión nueva de Punto.</b> Se instala sola cuando salgas de la app, o ahora mismo. Tus datos se quedan igual.</p><button class="btn" id="actualizar">Actualizar ahora</button></section>` : ''}
       ${bienvenidaAndroid()}
-      ${hoyC.map(x => `<section class="tarjeta hoy-cumple"><span class="dot rojo">Cumpleaños</span><b style="font-size:22px">Hoy cumple ${esc(x.p.nombre)}${x.cumple ? ` ${x.cumple} años` : ''}</b>${x.p.ideas ? `<p class="tenue" style="margin:8px 0 0">Ideas: ${esc(x.p.ideas)}</p>` : ''}<button class="btn-chico whats" data-felicitar="${x.p.id}">Felicitar por WhatsApp</button></section>`).join('')}
+      ${hoyC.map(x => `<section class="tarjeta de-gente hoy-cumple"><span class="dot rojo">Cumpleaños</span><b style="font-size:22px">Hoy cumple ${esc(x.p.nombre)}${x.cumple ? ` ${x.cumple} años` : ''}</b>${x.p.ideas ? `<p class="tenue" style="margin:8px 0 0">Ideas: ${esc(x.p.ideas)}</p>` : ''}<button class="btn-chico whats" data-felicitar="${x.p.id}">Felicitar por WhatsApp</button></section>`).join('')}
       ${avisoAnio()}
       <div class="widgets">${armarCuadros(cuadros)}</div>`;
     const abajo = () => `

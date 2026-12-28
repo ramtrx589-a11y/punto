@@ -18,6 +18,9 @@
     const i = k.findIndex(x => x[0] > m), [a, b] = [k[i - 1], k[i]], t = (m - a[0]) / (b[0] - a[0]);
     return [0, 1].map(n => mezcla(TONOS[a[1]][n], TONOS[b[1]][n], t));
   }
+  // la app se ve desde el espacio: arriba, el color de esa hora se pierde en lo oscuro; en el horizonte queda la atmósfera, un poco violeta
+  const ESPACIO = [7, 6, 15], ATMOSFERA = [74, 44, 128];
+  const cieloEspacio = (m, h) => { const [a, b] = colorCielo(m, h); return [mezcla(a, ESPACIO, .6), mezcla(b, ATMOSFERA, .34)]; };
   const css3 = c => `rgb(${c.join(',')})`;
 
   // fase de la luna: días desde una luna nueva conocida (6 ene 2000, 18:14 UTC) entre lo que dura una vuelta
@@ -62,8 +65,8 @@
   const horaTxt = m => `${Math.floor(m / 60)}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
   // todo lo que cambia con la hora; se usa al dibujar y al mover
   function estadoCielo(m) {
-    const clases = clasesDel(diaSemana()), h = horasSol(clases), [arriba, abajo] = colorCielo(m, h), dia = m >= h.ini && m <= h.fin, q = queHay(m, clases), falta = dia ? 0 : Math.min(1, Math.min(Math.abs(m - h.fin), Math.abs(h.ini - m)) / 70);
-    return { h, clases, dia, q, vars: { '--ca': css3(arriba), '--cb': css3(abajo), '--l1': css3(mezcla(abajo, [0, 0, 0], .5)), '--l2': css3(mezcla(abajo, [0, 0, 0], .76)), '--sol': `${gradosSol(m, h).toFixed(2)}deg`, '--luna': `${gradosLuna(m, h).toFixed(2)}deg`, '--noche': falta.toFixed(2) },
+    const clases = clasesDel(diaSemana()), h = horasSol(clases), [arriba, abajo] = cieloEspacio(m, h), dia = m >= h.ini && m <= h.fin, q = queHay(m, clases), falta = dia ? 0 : Math.min(1, Math.min(Math.abs(m - h.fin), Math.abs(h.ini - m)) / 70);
+    return { h, clases, dia, q, vars: { '--ca': css3(arriba), '--cb': css3(abajo), '--l1': css3(mezcla(abajo, ESPACIO, .5)), '--l2': css3(mezcla(abajo, ESPACIO, .76)), '--sol': `${gradosSol(m, h).toFixed(2)}deg`, '--luna': `${gradosLuna(m, h).toFixed(2)}deg`, '--noche': falta.toFixed(2) },
       dice: `${horaTxt(m)}. ${q.t}${q.s ? `, ${q.s}` : ''}` };
   }
   const CIELO_VISTO = 'punto-cielo-visto'; let cieloVisto = false; try { cieloVisto = !!localStorage.getItem(CIELO_VISTO); } catch (e) { /* sin almacenamiento */ }

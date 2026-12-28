@@ -5,8 +5,9 @@ import { createHash } from 'node:crypto';
 import { transform } from 'esbuild';
 
 const leer = f => readFileSync(new URL(f, import.meta.url), 'utf8');
-const fuente = readFileSync(new URL('fuentes/doto-punto.woff2', import.meta.url)).toString('base64');
-const css = (await transform(leer('src/app.css').replace('url("fuentes/doto-punto.woff2")', `url(data:font/woff2;base64,${fuente})`), { loader: 'css', minify: true })).code.trim();
+// la letra de puntos y las dos nebulosas van adentro del estilo
+const TIPO = { woff2: 'font/woff2', webp: 'image/webp' }, adentro = css => css.replace(/url\("(fuentes\/[\w-]+\.(\w+))"\)/g, (_, f, ext) => `url(data:${TIPO[ext]};base64,${readFileSync(new URL(f, import.meta.url)).toString('base64')})`);
+const css = (await transform(adentro(leer('src/app.css')), { loader: 'css', minify: true })).code.trim();
 // el código vive en src/js/ dividido por tema; aquí se junta en orden dentro de una sola función (comparten variables)
 const partes = readdirSync(new URL('src/js/', import.meta.url)).filter(f => f.endsWith('.js')).sort();
 const fuenteJs = `// Punto: tareas de la prepa, dinero y cumpleaños. Todo se guarda en este celular, sin servidor.

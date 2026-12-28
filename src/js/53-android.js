@@ -34,7 +34,7 @@
   let colorDado = '';
   function pintarFranja() {
     if (!NATIVO) return; const r = document.documentElement, e = typeof enfoqueAbierto !== 'undefined' && enfoqueAbierto && $('#enfoque'), cielo = $('#cielo'), v = (e || (seccion === 'hoy' && !bloqueada && cielo) || r).style.getPropertyValue('--ca');
-    const c = !e && !bloqueada && r.classList.contains('con-titulo') ? 'rgb(0,0,0)' : v || 'rgb(0,0,0)', n = (c.match(/\d+/g) || [0, 0, 0]).map(Number); if (c === colorDado) return; colorDado = c; NATIVO.franja(n[0], n[1], n[2]);
+    const c = !e && !bloqueada && r.classList.contains('con-titulo') ? css3(ESPACIO) : v || css3(ESPACIO), n = (c.match(/\d+/g) || [0, 0, 0]).map(Number); if (c === colorDado) return; colorDado = c; NATIVO.franja(n[0], n[1], n[2]);
   }
 
   // ---------- archivos ----------
