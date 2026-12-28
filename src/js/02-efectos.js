@@ -53,12 +53,6 @@
       $$('.anillo .avance', root).forEach(c => { c.style.strokeDashoffset = c.dataset.off; });
     });
   }
-  // anillo de 12 puntos: se prenden según lo que llevas hecho (antes giraba sin decir nada, como si algo estuviera cargando)
-  function matriz(hechas, total) {
-    const n = total ? (hechas ? Math.max(1, Math.floor(12 * hechas / total)) : 0) : 0; let p = '';
-    for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + i * Math.PI / 6, x = 32 + 24 * Math.cos(a), y = 32 + 24 * Math.sin(a); p += `<circle class="${i < n ? 'on' : ''}" style="--k:${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2"/>`; }
-    return `<svg class="matriz" viewBox="0 0 64 64" aria-hidden="true">${p}<circle cx="32" cy="32" r="5" class="r"/></svg>`;
-  }
   // lo que acabas de anotar se abre como un renglón nuevo en su lugar, para que veas dónde quedó
   let recien = null;
   const marcarRecien = id => { recien = id; setTimeout(() => { if (recien === id) recien = null; }, 1400); };

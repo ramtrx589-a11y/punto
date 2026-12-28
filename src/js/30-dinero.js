@@ -19,10 +19,11 @@
     const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]), maxCat = cats.length ? cats[0][1] : 1;
     const esteMes = mesVer.getFullYear() === h.getFullYear() && mesVer.getMonth() === h.getMonth(), total = totalCuentas(), apartado = totalMetas();
     vista.innerHTML = `
-      <div class="cab"><div><h1>Tu dinero</h1><p>Lo que tienes entre todas tus cuentas</p></div><div class="cab-btns"><button class="icono-btn" id="buscar" aria-label="Buscar movimientos">${ICO.lupa}</button>${botonOjo()}</div></div>
-      <section class="tarjeta saldo-c"><div class="saldo-fila"><div class="dot saldo-total" data-cuenta="${total}" data-fmt="pesos" data-clave="total">${pesos(total)}</div>${D.ajustes.oculto ? '' : lineaPuntos(saldoPorDia(30).map(x => x.v), { w: 120, h: 44, clase: 'w-linea', etiqueta: 'Tu saldo en los últimos 30 días' })}</div>
-        ${apartado ? `<p class="tenue" style="margin:4px 0 0">Además, ${pesos(apartado)} apartados en tus metas</p>` : ''}
-        <div class="cuentas" style="margin-top:16px">${D.cuentas.map(c => { const v = saldo(c.id), parte = total > 0 && v > 0 ? v / total : 0; return `<div class="cuenta"><span>${esc(c.nombre)}</span><b class="${v < 0 ? 'rojo' : ''}">${pesos(v)}</b><i class="cuenta-parte" aria-hidden="true" style="--p:${parte.toFixed(3)}"></i></div>`; }).join('')}</div>
+      ${escena('mar', { titulo: 'Tu dinero', sub: 'Lo que tienes entre todas tus cuentas', botones: `<div class="cab-btns"><button class="icono-btn" id="buscar" aria-label="Buscar movimientos">${ICO.lupa}</button>${botonOjo()}</div>`,
+        centro: `<div class="dot saldo-total" data-cuenta="${total}" data-fmt="pesos" data-clave="total">${pesos(total)}</div>`, que: 'Recorrer tu saldo de los últimos 30 días', ...lugarMar(saldoPorDia(30), D.ajustes.oculto), nota: D.ajustes.oculto ? 'Con las cantidades ocultas, el mar está en calma.' : 'El mar sube y baja con tu saldo de los últimos 30 días.' })}
+      <section class="tarjeta saldo-c">
+        ${apartado ? `<p class="tenue" style="margin:0 0 14px">Además, ${pesos(apartado)} apartados en tus metas</p>` : ''}
+        <div class="cuentas">${D.cuentas.map(c => { const v = saldo(c.id), parte = total > 0 && v > 0 ? v / total : 0; return `<div class="cuenta"><span>${esc(c.nombre)}</span><b class="${v < 0 ? 'rojo' : ''}">${pesos(v)}</b><i class="cuenta-parte" aria-hidden="true" style="--p:${parte.toFixed(3)}"></i></div>`; }).join('')}</div>
         <div class="tres" style="margin-top:14px"><button class="btn-chico" data-mov="salida"><span class="rojo">−</span> Gasto</button><button class="btn-chico" data-mov="entrada">+ Entrada</button><button class="btn-chico" data-mov="traspaso">⇄ Pasar</button></div>
       </section>
       ${tarjetaPresupuesto()}

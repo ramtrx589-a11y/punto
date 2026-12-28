@@ -23,27 +23,27 @@
     // estudio de la semana y gasto de cada día del mes para los widgets
     const est = semanaEstudio(), maxEst = Math.max(25, ...est.porDia), mesDias = Array.from({ length: h.getDate() }, (_, i) => iso(new Date(h.getFullYear(), h.getMonth(), i + 1)));
     const gastoDia = new Map(); D.movs.forEach(m => { if (m.tipo === 'salida' && m.fecha >= inicioMes && m.fecha <= hoyS) gastoDia.set(m.fecha, (gastoDia.get(m.fecha) || 0) + m.monto); });
-    const maxDia = Math.max(0, ...gastoDia.values()), saldo30 = saldoPorDia(30).map(x => x.v);
+    const maxDia = Math.max(0, ...gastoDia.values()), saldo30 = saldoPorDia(30);
     const cuadros = {
-      tareas: { medio: true, html: a => `<button class="widget w-tareas ${a}" data-va="tareas">
+      tareas: { medio: true, html: a => `<button class="widget w-tareas ${a}" data-va="tareas">${ventanaTareas(pend, hoyS)}
           <span class="w-et">Tareas</span>
           <span class="dot w-num" data-cuenta="${pend.length}" data-clave="w-pend">${pend.length}</span>
           <small>${pend.length ? `${pend.length === 1 ? 'pendiente' : 'pendientes'} · la más cercana <b>${cuando(pend[0].fecha)}</b>` : 'Todo entregado'}</small>
           <span class="puntos7" aria-hidden="true">${semana.map(f => { const ts = pend.filter(t => t.fecha === f); return `<i class="${ts.some(t => t.tipo === 'examen') ? 'ex' : ts.length ? 'con' : ''} ${f === hoyS ? 'hoy' : ''}"></i>`; }).join('')}</span>
         </button>` },
-      cumple: { medio: true, html: a => `<button class="widget w-cumple ${a}" data-va="gente">
+      cumple: { medio: true, html: a => `<button class="widget w-cumple ${a}" data-va="gente">${ventanaGlobo(hoyC.length ? 0 : sig ? sig.dias : null)}
           <span class="w-et">Cumpleaños</span>
           ${hoyC.length ? `<span class="dot w-num rojo">HOY</span><small>cumple <b>${esc(hoyC[0].p.nombre)}</b></small>`
             : sig ? `<span class="dot w-num" data-cuenta="${sig.dias}" data-clave="w-cumple">${sig.dias}</span><small>${sig.dias === 1 ? 'día' : 'días'} para el de <b>${esc(sig.p.nombre)}</b>${masMes > 0 ? ` y ${masMes} más este mes` : ''}</small>`
             : `<span class="dot w-num tenue">0</span><small>Agrega los cumpleaños de tu familia y amigos</small>`}
         </button>` },
-      dinero: { html: () => `<button class="widget ancho w-dinero-c" data-va="dinero">
+      dinero: { html: () => `<button class="widget ancho w-dinero-c" data-va="dinero">${ventanaMar(saldo30)}
           <span class="w-et">Tu dinero</span>
-          <span class="w-fila"><span class="dot w-dinero" data-cuenta="${total}" data-fmt="pesos" data-clave="total">${pesos(total)}</span>${D.ajustes.oculto ? '' : lineaPuntos(saldo30, { w: 140, h: 46, clase: 'w-linea', etiqueta: 'Tu saldo en los últimos 30 días' })}</span>
+          <span class="w-fila"><span class="dot w-dinero" data-cuenta="${total}" data-fmt="pesos" data-clave="total">${pesos(total)}</span></span>
           <small>Gastaste <b>${pesos(gastosMes)}</b> en ${MESES[h.getMonth()]}${apartado ? ` · ${pesos(apartado)} apartado en metas` : ''}${teDeben ? ` · te deben ${pesos(teDeben)}` : ''}${debes ? ` · debes ${pesos(debes)}` : ''}</small>
           ${pres ? `<span class="w-pres" aria-hidden="true"><i data-ancho="${Math.min(100, pres.pct * 100).toFixed(1)}%"${animar ? '' : ` style="width:${Math.min(100, pres.pct * 100).toFixed(1)}%"`} class="${pres.pct >= .8 ? 'r' : ''}"></i></span>` : ''}
         </button>` },
-      meta: meta && { medio: true, html: a => `<button class="widget w-meta ${a}" data-va="dinero">${anillo(ahorrado(meta.id) / meta.objetivo, pct(ahorrado(meta.id), meta.objetivo))}
+      meta: meta && { medio: true, html: a => `<button class="widget w-meta ${a}" data-va="dinero">${ventanaCumbre(ahorrado(meta.id) / meta.objetivo)}${anillo(ahorrado(meta.id) / meta.objetivo, pct(ahorrado(meta.id), meta.objetivo))}
           <span><span class="w-et">Meta</span><b>${esc(meta.nombre)}</b><small>${pesos(ahorrado(meta.id))} de ${pesos(meta.objetivo)}</small></span></button>` },
       estudio: { medio: true, html: a => `<button class="widget w-estudio ${a}" data-va="tareas">
           <span class="w-et">Estudio</span>

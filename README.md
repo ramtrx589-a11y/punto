@@ -14,7 +14,7 @@ Se instala desde Chrome con "Instalar app".
   - `08-copias` copias automáticas · `11-paneles` orden de los paneles y próximos 7 días · `25-necesito` calculadora de calificaciones
   - `26-traer-moodle` lee el calendario de Moodle (.ics) · `35-limites` límites por categoría y ritmo del mes · `52-avisos` avisos en el celular
   - `27-fotos` fotos en las tareas y su visor · `28-una-linea` anotar en una línea · `72-semana` la imagen de tu semana en puntos
-  - `06-cielo` el cielo de Hoy · `73-anio` Tu año en Punto · `07-graficas` línea de puntos, tablas de datos y globos al tocar
+  - `06-cielo` el cielo de Hoy · `09-paisajes` el paisaje de cada sección y los cuadros de Hoy · `73-anio` Tu año en Punto · `07-graficas` línea de puntos, tablas de datos y globos al tocar
   - `50-ajustes` ajustes y respaldo · `60-candado` PIN y huella · `70-resumen` estadísticas · `71-buscar` búsqueda en todo · `90-arranque` arranque y versión nueva
 - `src/comun/agenda.js`: qué hay en cada día. Lo usan la app y `sw.js`, para que los avisos digan lo mismo que ves en Hoy.
 - `src/app.css`: el estilo. `src/index.html`: la página base. `src/sw.js`: el modo sin internet y los avisos.
@@ -46,6 +46,25 @@ son las clases de hoy. De noche sale la luna con su fase, calculada con la vuelt
 Las estrellas de en medio son las entregas de la semana: se prenden y se unen al entregarlas. Cada semana tiene su propio dibujo.
 Deslizando el dedo se recorre el día; con teclado, las flechas mueven 15 min y Re Pág y Av Pág una hora. No cambia ningún dato.
 
+## Un solo cielo para toda la app
+
+Cada sección es un lugar distinto bajo el cielo de esa hora, con el sol o la luna en el mismo punto. Lo que se ve está hecho con tus datos:
+
+| Sección | Lugar | Qué enseña |
+|---|---|---|
+| Tareas | estrellas | una por pendiente (hasta 16); mientras menos falta, más baja. Las de examen van en rojo |
+| Personal | un pueblo | una casa por pendiente (hasta 12); se prende la luz al terminarlo |
+| Horario | el arco del día | las clases del día que elegiste |
+| Calificaciones | montañas | una por materia (hasta 10); hay nieve desde la calificación con la que pasas |
+| Dinero | el mar | tu saldo de los últimos 30 días; con las cantidades ocultas queda en calma |
+| Cumpleaños | globos | uno por persona (hasta 9); el que sigue es rojo y va más bajo |
+| Resumen | una ciudad | 14 días; una ventana prendida por entrega, pendiente o 25 min de estudio |
+| Ajustes | las lunas | la fase de esta noche y de las seis que siguen, y cuándo es la llena |
+
+Deslizando el dedo sobre el dibujo se lee cada cosa abajo; con teclado, las flechas, Inicio, Fin y Escape. No cambia ningún dato.
+Los colores salen de la hora (`pintarCielo`). De día las montañas, las casas y el agua son más oscuras que el cielo, y de noche más claras, para que siempre se distingan.
+Los cuadros de Tareas, Cumpleaños, Dinero y Meta en Hoy son ventanas a esos lugares. El PIN y el reloj de estudio usan el mismo cielo: al estudiar, el sol baja según el tiempo que llevas.
+
 ## Tu año en Punto
 
 Sale en Hoy del 15 de diciembre al 15 de enero y siempre está en Resumen. Se calcula al abrirlo con lo que ya anotaste: no guarda nada, menos
@@ -71,6 +90,9 @@ Solo se anima `transform`, `opacity`, `clip-path` y `filter`. Con «reducir movi
 | Regla de puntos de la calculadora | al mover la meta | qué tan lejos estás | 180–300 ms |
 | Tarea nueva | al guardarla o traerla de Moodle | dónde quedó | 420 ms |
 | El sol sube a su hora | al entrar a Hoy | qué tanto va del día | 900 ms |
+| El sol viaja a su lugar y sube el paisaje | al cambiar de sección | que es el mismo cielo en otro lugar | 320 ms |
+| El sol se mete detrás del paisaje | al bajar la página | que dejas atrás el encabezado | va con tu dedo |
+| El sol del reloj de estudio | mientras estudias | cuánto falta | lo que dure el rato |
 | El cielo cambia de color | al deslizar el dedo, y al soltarlo | la hora que estás viendo | 350–900 ms al regresar |
 | Pantallas de Tu año | al pasar a la siguiente | que avanzas o regresas | 340–900 ms |
 | Puntos de la ficha de una línea | al escribir | qué entendió Punto, qué propone y qué falta | 200–350 ms |
@@ -78,7 +100,7 @@ Solo se anima `transform`, `opacity`, `clip-path` y `filter`. Con «reducir movi
 | La imagen de la semana se enciende | al abrirla o cambiar de semana | que es otra semana | 480 ms |
 | Medidores de límites y ritmo del mes | al entrar a Dinero | cuánto llevas | 300–500 ms cada uno |
 
-La versión 6 quitó la rueda de puntos de Tareas que giraba sin parar: ahora es fija y marca tu avance.
+Mientras el sol viaja entre secciones no debe tener otra animación encima: el navegador recalcularía toda la página en cada cuadro.
 
 ## Cómo se publica un cambio
 
@@ -105,6 +127,7 @@ python pruebas/prueba_v5.py http://localhost:8077/ [URL de la v4]   # transicion
 python pruebas/prueba_v6.py http://localhost:8077/ [URL de la v5]   # copias, calculadora, límites, Moodle, avisos, paneles, arranque, compatibilidad con la v5
 python pruebas/prueba_v7.py http://localhost:8077/ [URL de la v6]   # una línea, fotos, respaldo con fotos, tu semana, compatibilidad con la v6
 python pruebas/prueba_v8.py http://localhost:8077/ [URL de la v7]   # el cielo, las estrellas de la semana, Tu año, compatibilidad con la v7
+python pruebas/prueba_v9.py http://localhost:8077/ [URL de la v8]   # el paisaje de cada sección contra tus datos, colores a cada hora, compatibilidad con la v8
 python pruebas/prueba_actualizacion.py   # que una versión nueva sí llegue a la app instalada (con y sin PIN); no necesita servidor
 ```
 

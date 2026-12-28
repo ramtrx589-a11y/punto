@@ -17,7 +17,7 @@
     const { materias, general } = resumenCalif(), escala = D.ajustes.escala, apr = D.ajustes.aprobatoria, bajo = materias.filter(x => x.prom < apr);
     const ancho = v => `${Math.min(100, (100 * v) / escala).toFixed(1)}%`;
     vista.innerHTML = `
-      <div class="cab"><div><h1>Calificaciones</h1><p>Del 0 al ${escala} · pasas con ${fmtCalif(apr)}</p></div><button class="btn-chico" id="cal-nueva">Anotar</button></div>
+      ${escena('montes', { titulo: 'Calificaciones', sub: `Del 0 al ${escala} · pasas con ${fmtCalif(apr)}`, botones: '<button class="btn-chico" id="cal-nueva">Anotar</button>', que: 'Recorrer tus materias', ...lugarMontes(materias, escala, apr), nota: materias.length ? `Cada montaña es una materia. La nieve empieza en ${fmtCalif(apr)}, donde pasas.` : 'Aquí cada materia será una montaña.' })}
       ${segmento()}
       ${general != null ? `<section class="tarjeta promedio">${anillo(general / escala, '')}
         <div><span class="tenue">Promedio general</span><b class="dot promedio-num ${general < apr ? 'rojo' : ''}" data-cuenta="${general}" data-fmt="calif" data-clave="prom">${fmtCalif(general)}</b>

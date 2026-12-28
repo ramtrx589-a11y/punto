@@ -89,8 +89,8 @@
   const VISTAS = { hoy: vHoy, tareas: vTareas, dinero: vDinero, gente: vGente, ajustes: vAjustes, resumen: vResumen };
   const conVT = typeof document.startViewTransition === 'function';
   // dirPestana: al cambiar de pestaña dentro de una sección (Prepa → Horario) también hay transición, hacia ese lado
-  // origen: el cuadro de Hoy que tocaste. Se convierte en la primera tarjeta de esa sección (y al volver, regresa a su lugar).
-  const DESTINO = { dinero: '.saldo-c', tareas: '.estado', gente: '.sigue', resumen: '#vista > .tarjeta' }, claseCuadro = el => [...el.classList].find(c => /^w-/.test(c));
+  // origen: el cuadro de Hoy que tocaste. El cuadro es una ventana a ese lugar: al tocarlo se abre hasta ser el paisaje de la sección (y al volver, regresa a su lugar).
+  const DESTINO = { dinero: '.escena', tareas: '.escena', gente: '.escena', resumen: '.escena' }, claseCuadro = el => [...el.classList].find(c => /^w-/.test(c));
   let ultimoCuadro = null;
   const nombrar = (el, si) => { if (el) el.style.viewTransitionName = si ? 'cuadro' : ''; };
   const aLaVista = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
@@ -112,7 +112,7 @@
       seccion = s; animar = anim; primera = antes === null; diaVisto = hoyIso(); vista.onclick = null;
       $$('.barra [data-ir]').forEach(x => { const on = x.dataset.ir === s; x.classList.toggle('activo', on); if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
       moverPunto(cambia && antes !== null);
-      VISTAS[s]();
+      pintarCielo(); escenaAhora = null; clearTimeout(tNota); VISTAS[s](); conectarEscena();
       // el contenido es nuevo cada vez, así que sus animaciones empiezan solas: no hace falta forzar un reflow
       // "vt": la entrada ya la hizo la transición de vista; sin esa marca, la animación CSS de respaldo se repetiría al terminar
       vista.className = (!anim ? 'quieta' : primera ? 'primera' : dir ? `entra ${dir}` : 'entra') + (usaVT ? ' vt' : '');

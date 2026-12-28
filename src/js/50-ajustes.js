@@ -2,7 +2,7 @@
   function vAjustes() {
     const a = D.ajustes;
     vista.innerHTML = `
-      <div class="cab"><div><h1>Ajustes</h1><p>Todo se guarda solo en este celular</p></div><button class="btn-chico" id="volver">Listo</button></div>
+      ${escena('lunas', { titulo: 'Ajustes', sub: 'Todo se guarda solo en este celular', botones: '<button class="btn-chico" id="volver">Listo</button>', astro: false, que: 'Recorrer las lunas de esta semana', ...lugarLunas(hoyD()) })}
       <section class="tarjeta"><h2>Candado</h2>
         <div class="ajuste"><div>PIN de 4 dígitos<small>${a.pin ? 'Activado: se pide al abrir la app' : 'Sin PIN: cualquiera que tome tu celular puede verla'}</small></div><button class="btn-chico" id="pin">${a.pin ? 'Quitar' : 'Poner'}</button></div>
         ${a.pin ? `<div class="ajuste"><div>Desbloquear con tu huella<small>${a.huella ? 'Activado' : 'Además del PIN'}</small></div><button class="btn-chico" id="huella">${a.huella ? 'Quitar' : 'Activar'}</button></div>

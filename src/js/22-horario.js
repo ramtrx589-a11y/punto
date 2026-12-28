@@ -49,7 +49,7 @@
     const { ahora, sigue } = claseAhora(), lista = clasesDel(hDia), diasCon = new Set(D.horario.map(c => c.dia));
     const totalMin = D.horario.reduce((s, c) => s + aMin(c.fin) - aMin(c.ini), 0);
     vista.innerHTML = `
-      <div class="cab"><div><h1>Horario</h1><p>${D.horario.length ? `${D.horario.length} ${D.horario.length === 1 ? 'clase' : 'clases'} · ${fmtMin(totalMin)} a la semana` : 'Tus clases de la semana'}</p></div><button class="btn-chico" id="h-nueva">Agregar</button></div>
+      ${escena('arco', { titulo: 'Horario', sub: D.horario.length ? `${D.horario.length} ${D.horario.length === 1 ? 'clase' : 'clases'} · ${fmtMin(totalMin)} a la semana` : 'Tus clases de la semana', botones: '<button class="btn-chico" id="h-nueva">Agregar</button>', que: `Recorrer las clases del ${DIAS_L[hDia].toLowerCase()}`, ...lugarArco(hDia, hDia === hoyDia), nota: lista.length ? `Tu ${DIAS_L[hDia].toLowerCase()}, de ${horaCorta(lista[0].ini)} a ${horaCorta(lista[lista.length - 1].fin)}. Desliza el dedo por el arco.` : D.horario.length ? `El ${DIAS_L[hDia].toLowerCase()} lo tienes libre.` : '' })}
       ${segmento()}
       ${ahora || sigue ? tarjetaClase(ahora, sigue) : ''}
       <div class="pastillas dias-h" id="h-dias" role="tablist">${[1, 2, 3, 4, 5, 6].map(d => `<button class="pastilla ${d === hDia ? 'sel' : ''} ${diasCon.has(d) ? 'con' : ''}" data-v="${d}" role="tab" aria-selected="${d === hDia}">${DIAS_L[d].slice(0, 3)}<span class="sr-only">${DIAS_L[d].slice(3)}</span></button>`).join('')}</div>

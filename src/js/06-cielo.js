@@ -67,19 +67,19 @@
       dice: `${horaTxt(m)}. ${q.t}${q.s ? `, ${q.s}` : ''}` };
   }
   const CIELO_VISTO = 'punto-cielo-visto'; let cieloVisto = false; try { cieloVisto = !!localStorage.getItem(CIELO_VISTO); } catch (e) { /* sin almacenamiento */ }
+  const LOMAS = '<path class="l1" d="M0 26C46 2 92 4 142 22S238 46 288 22 366 2 400 14V74H0Z"/><path class="l2" d="M0 40C52 52 92 26 150 32S250 58 300 44 372 26 400 34V74H0Z"/><path class="l3" d="M0 62C70 44 128 52 190 60S320 66 400 50V75H0Z"/>';
   function cieloHoy() {
     cieloHora = null; clearTimeout(tCielo);
-    const m = minutosAhora(), e = estadoCielo(m), s = entregasSemana(), f = faseLuna(), p = g => enArco(g).map(v => v.toFixed(1)).join(' ');
+    const m = minutosAhora(), e = estadoCielo(m), s = entregasSemana(), p = g => enArco(g).map(v => v.toFixed(1)).join(' ');
     const tramo = c => { const a = aMin(c.ini), b = aMin(c.fin), ga = gradosSol(a, e.h), gb = gradosSol(b, e.h), aire = Math.min(1.3, (gb - ga) / 4); return `<path class="ar-c ${b <= m ? 'paso' : a <= m ? 'va' : ''}" data-ini="${a}" data-fin="${b}" d="M${p(ga + aire)}A190 190 0 0 1 ${p(gb - aire)}"/>`; };
     return `<div class="cielo ${e.dia ? '' : 'es-noche'}" id="cielo" role="slider" tabindex="0" aria-label="Recorrer tu día" aria-valuemin="0" aria-valuemax="1439" aria-valuenow="${Math.floor(m)}" aria-valuetext="${esc(e.dice)}" style="${Object.entries(e.vars).map(x => x.join(':')).join(';')}">
         <i class="cielo-estrellas" aria-hidden="true"></i>
         <div class="cielo-arco" aria-hidden="true">
           <svg viewBox="0 0 400 250"><path class="ar" d="M${p(-ARCO.lado)}A190 190 0 0 1 ${p(ARCO.lado)}"/>${e.clases.map(tramo).join('')}${svgConstelacion(s)}</svg>
-          <i class="brazo sol"><b class="astro"></b></i>
-          <i class="brazo luna"><b class="astro"><svg viewBox="-1.05 -1.05 2.1 2.1"><circle r="1"/><path d="${trazoLuna(f)}"/></svg></b></i>
+          ${astros()}
           <p class="cielo-lee"><b class="dot"></b><span></span></p>
         </div>
-        <svg class="lomas" viewBox="0 0 400 74" preserveAspectRatio="none" aria-hidden="true"><path class="l1" d="M0 26C46 2 92 4 142 22S238 46 288 22 366 2 400 14V74H0Z"/><path class="l2" d="M0 40C52 52 92 26 150 32S250 58 300 44 372 26 400 34V74H0Z"/><path class="l3" d="M0 62C70 44 128 52 190 60S320 66 400 50V75H0Z"/></svg>
+        <svg class="lomas" viewBox="0 0 400 74" preserveAspectRatio="none" aria-hidden="true">${LOMAS}</svg>
       </div>`;
   }
   // la estrella va dibujada: escrita como letra obliga a buscar otra fuente y Hoy tarda más en abrir

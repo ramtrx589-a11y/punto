@@ -22,9 +22,9 @@
     const fechas = Array.from({ length: 8 }, (_, i) => masDias(h, i)), enLista = fechas.some(d => iso(d) === tFecha);
     const grupos = {}; pend.forEach(t => { (grupos[t.fecha] = grupos[t.fecha] || []).push(t); });
     vista.innerHTML = `
-      <div class="cab"><div><h1>Tareas prepa</h1><p>${larga(h)}</p></div><button class="btn-chico" id="moodle">Moodle</button></div>
+      ${escena('tareas', { titulo: 'Tareas prepa', sub: larga(h), botones: '<button class="btn-chico" id="moodle">Moodle</button>', que: 'Recorrer tus tareas', ...lugarTareas(pend, hoyS), nota: n ? `Cada estrella es una tarea. La más baja es la que sigue${pend.some(t => t.tipo === 'examen') ? ' y las rojas son exámenes' : ''}.` : 'Cielo despejado: no tienes nada pendiente.' })}
       ${segmento()}
-      <div class="estado">${matriz(hechasSemana, deSemana)}<div><b>${n ? `${n} ${n === 1 ? 'pendiente' : 'pendientes'}` : 'Todo entregado'}</b><span>${n ? `La más cercana: ${cuando(primera.fecha)}` : 'Nada pendiente'}</span>${deSemana ? `<span class="avance-sem">Esta semana: ${hechasSemana} de ${deSemana} ${deSemana === 1 ? 'entregada' : 'entregadas'}</span>` : ''}${racha >= 2 ? `<span class="racha"><i></i>${racha} entregas seguidas a tiempo</span>` : ''}</div></div>
+      <div class="estado"><div><b>${n ? `${n} ${n === 1 ? 'pendiente' : 'pendientes'}` : 'Todo entregado'}</b><span>${n ? `La más cercana: ${cuando(primera.fecha)}` : 'Nada pendiente'}</span>${deSemana ? `<span class="avance-sem">Esta semana: ${hechasSemana} de ${deSemana} ${deSemana === 1 ? 'entregada' : 'entregadas'}</span>` : ''}${racha >= 2 ? `<span class="racha"><i></i>${racha} entregas seguidas a tiempo</span>` : ''}</div></div>
       ${tarjetaEstudio()}
       <section class="tarjeta"><h2>Esta semana <span>${tareasSemana.length ? `${tareasSemana.length} ${tareasSemana.length === 1 ? 'tarea' : 'tareas'}` : 'Sin tareas'}</span></h2>
         <div class="semana">${'LMMJVSD'.split('').map(l => `<span class="ld" aria-hidden="true">${l}</span>`).join('')}

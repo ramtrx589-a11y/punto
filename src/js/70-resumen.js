@@ -69,7 +69,7 @@
     const h = hoyD(), mapa = mapaGastos(h), flujo = flujoMeses(h), cats = categoriasMes(h), esc0 = escuelaResumen(h), saldos = saldoPorDia(90);
     const vals = saldos.map(s => s.v), min = Math.min(...vals), max = Math.max(...vals), cambio = vals[vals.length - 1] - vals[0];
     vista.innerHTML = `
-      <div class="cab"><div><h1>Resumen</h1><p>Lo que dicen tus datos</p></div><button class="btn-chico" id="res-volver">Listo</button></div>
+      ${escena('ciudad', { titulo: 'Resumen', sub: 'Lo que dicen tus datos', botones: '<button class="btn-chico" id="res-volver">Listo</button>', que: 'Recorrer tus últimos 14 días', ...lugarCiudad(h), nota: 'Tus últimos 14 días: una ventana prendida por cada cosa que hiciste.' })}
       <section class="tarjeta"><h2>Mapa de gastos <span>13 semanas</span></h2>
         <div class="graf">${mapa.svg}</div>
         <div class="leyenda-heat" aria-hidden="true"><span>Menos</span>${[0, 1, 2, 3, 4].map(n => `<i class="h${n}"></i>`).join('')}<span>Más</span></div>

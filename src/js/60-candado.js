@@ -7,7 +7,8 @@
   }
   function tecladoPin(titulo, alTerminar, { cancelable = false, huella = false } = {}) {
     const c = $('#candado'); let pin = '', ocupado = false;
-    c.innerHTML = `${matriz(1, 1)}<h2>${esc(titulo)}</h2><div class="pin-puntos" aria-hidden="true">${'<i></i>'.repeat(4)}</div>
+    pintarCielo();
+    c.innerHTML = `<div class="can-cielo" aria-hidden="true"><i class="cielo-estrellas"></i><div class="esc-lienzo">${astros()}</div><svg class="lomas" viewBox="0 0 400 74" preserveAspectRatio="none">${LOMAS}</svg></div><h2>${esc(titulo)}</h2><div class="pin-puntos" aria-hidden="true">${'<i></i>'.repeat(4)}</div>
       <div class="teclado">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-n="${n}">${n}</button>`).join('')}<button class="sin" data-h ${huella ? '' : 'style="visibility:hidden"'} aria-label="Usar huella">◉</button><button data-n="0">0</button><button class="sin" data-b aria-label="Borrar">⌫</button></div>
       ${cancelable ? '<button class="btn-chico" data-x>Cancelar</button>' : ''}`;
     c.hidden = false; digitosPin = 0;

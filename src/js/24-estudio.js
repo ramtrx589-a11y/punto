@@ -64,13 +64,19 @@
     for (let i = 0; i < PUNTOS; i++) { const a = -Math.PI / 2 + (i * 2 * Math.PI) / PUNTOS; p += `<circle cx="${(110 + r * Math.cos(a)).toFixed(1)}" cy="${(110 + r * Math.sin(a)).toFixed(1)}" r="3.4" style="--k:${i}"/>`; }
     return `<svg class="enfoque-anillo" viewBox="0 0 220 220" aria-hidden="true">${p}</svg>`;
   }
+  // mientras estudias cae la tarde: el sol se mete justo cuando acabas. En el descanso sale la luna.
+  const CIELO_ENFOQUE = `<div class="enf-cielo" aria-hidden="true"><i class="cielo-estrellas"></i><i class="enf-astro"><b class="astro"></b></i><svg class="lomas" viewBox="0 0 400 74" preserveAspectRatio="none">${LOMAS}</svg></div>`;
+  function atardecer(el, p, descanso) {
+    p = Math.max(0, Math.min(1, p)); const h = { ini: 360, fin: 1170 }, [a, b] = descanso ? TONOS.noche : colorCielo(930 + 280 * p, h), v = { '--ca': css3(a), '--cb': css3(b), '--l1': css3(mezcla(b, [0, 0, 0], .5)), '--l2': css3(mezcla(b, [0, 0, 0], .76)), '--noche': descanso ? 1 : Math.max(0, p * 3 - 2).toFixed(2), '--baja': (descanso ? 1 - p : p).toFixed(3) };
+    for (const k in v) el.style.setProperty(k, v[k]); el.classList.toggle('es-descanso', !!descanso);
+  }
   function pintarEnfoque(todo) {
     const el = $('#enfoque'), t = D.ajustes.temporizador; if (!el || !enfoqueAbierto) return;
     if (!t) { if (todo || !el.querySelector('.enfoque-fin')) el.innerHTML = el.dataset.final || ''; return; }
     const ms = restanteMs();
     if (ms <= 0 && !t.pausa) return terminarEnfoque(true);
     if (todo || !el.querySelector('.enfoque-tiempo')) {
-      el.innerHTML = `<button class="icono-btn enfoque-cerrar" data-e="cerrar" aria-label="Minimizar el reloj">${ICO.abajo}</button>
+      el.innerHTML = `${CIELO_ENFOQUE}<button class="icono-btn enfoque-cerrar" data-e="cerrar" aria-label="Minimizar el reloj">${ICO.abajo}</button>
         <span class="enfoque-et">${t.descanso ? 'Descanso' : t.materia ? `Estudiando ${esc(t.materia)}` : 'Estudiando'}</span>
         <div class="enfoque-reloj ${t.descanso ? 'descanso' : ''}">${anilloEnfoque()}<b class="dot enfoque-tiempo" role="timer" aria-live="off">${relojTxt(ms)}</b><small class="enfoque-sub">${t.pausa ? 'En pausa' : `Termina a las ${horaDe(t.fin)}`}</small></div>
         <div class="enfoque-btns"><button class="btn sec" data-e="pausa">${t.pausa ? 'Seguir' : 'Pausa'}</button><button class="btn sec" data-e="mas5">+5 min</button><button class="btn peligro" data-e="terminar">Terminar</button></div>`;
@@ -78,7 +84,7 @@
     }
     $('.enfoque-tiempo', el).textContent = relojTxt(ms);
     const n = Math.ceil((PUNTOS * ms) / (t.min * 60000));
-    if (n !== puntosPrendidos) { $$('.enfoque-anillo circle', el).forEach((c, i) => { c.classList.toggle('on', i < n); c.classList.toggle('pulso', i === n - 1); }); puntosPrendidos = n; }
+    if (n !== puntosPrendidos) { $$('.enfoque-anillo circle', el).forEach((c, i) => { c.classList.toggle('on', i < n); c.classList.toggle('pulso', i === n - 1); }); puntosPrendidos = n; atardecer(el, 1 - ms / (t.min * 60000), t.descanso); }
   }
   function terminarEnfoque(completo) {
     const t = D.ajustes.temporizador; if (!t) return;
@@ -89,7 +95,7 @@
     const el = capaEnfoque(); if (!enfoqueAbierto) { el.hidden = false; enfoqueAbierto = true; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('abierto'))); historial(); }
     clearInterval(tEnfoque); soltarPantalla(); el.classList.remove('en-pausa'); el.dataset.materia = t.materia || '';
     const semana = semanaEstudio().total;
-    el.dataset.final = el.innerHTML = `<button class="icono-btn enfoque-cerrar" data-e="cerrar" aria-label="Cerrar">${ICO.abajo}</button>
+    atardecer(el, 1, t.descanso); el.dataset.final = el.innerHTML = `${CIELO_ENFOQUE}<button class="icono-btn enfoque-cerrar" data-e="cerrar" aria-label="Cerrar">${ICO.abajo}</button>
       <div class="enfoque-fin">${glifo(t.descanso ? 'horario' : 'tareas')}
         <b>${t.descanso ? 'Se acabó el descanso' : hecho >= 1 ? `¡Listo! ${fmtMin(hecho)}${t.materia ? ` de ${esc(t.materia)}` : ''}` : 'Terminaste antes de un minuto'}</b>
         <p class="tenue">${t.descanso ? '¿Le seguimos?' : semana ? `Esta semana llevas ${fmtMin(semana)} de estudio.` : ''}</p></div>

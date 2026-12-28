@@ -143,14 +143,12 @@ textarea.campo { resize: none; min-height: 84px; }
 .recordatorio { border: 1.5px dashed var(--linea); background: transparent; }
 .recordatorio p { margin: 0 0 12px; }
 
-/* ---------- estado y matriz de puntos ---------- */
-.estado { display: flex; align-items: center; gap: 22px; margin: 4px 6px 26px; }
+/* ---------- estado ---------- */
+.estado { margin: 4px 6px 24px; }
 .estado b { display: block; font-size: 26px; font-weight: 600; }
 .estado span { color: var(--tenue); }
-.matriz { width: 64px; height: 64px; flex: none; }
 .estado .racha { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 14px; }
 .estado .racha i { width: 7px; height: 7px; border-radius: 50%; background: var(--rojo-punto); flex: none; }
-.matriz .r { fill: var(--rojo-punto); }
 
 /* dibujos de puntos para cuando una lista está vacía */
 .vacio-glifo { text-align: center; padding: 8px 0 4px; }
@@ -415,7 +413,7 @@ html[data-letra="grande"] body { zoom: 1.12; }
 .clase-h small { display: block; color: var(--tenue); font-weight: 400; font-size: 14px; }
 .clase-m b { display: block; font-size: 18px; }
 .clase-m small { color: var(--tenue); font-size: 14px; }
-.clase.paso { opacity: .62; }
+.clase.paso :is(.clase-h, .clase-m b) { color: var(--tenue); font-weight: 500; }
 .clase.ahora .clase-h { color: var(--rojo); }
 
 /* calificaciones */
@@ -557,7 +555,7 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 .luna .astro svg { display: block; width: 100%; height: 100%; }
 .luna .astro circle { fill: rgba(255, 255, 255, .13); }
 .luna .astro path { fill: #f4f4f5; }
-.cielo:not(.es-noche) .luna, .cielo.es-noche .sol { opacity: 0; }
+.cielo:not(.es-noche) .luna, .cielo.es-noche .sol, html:not(.noche) :is(.escena, #candado) .luna, .noche :is(.escena, #candado) .sol { opacity: 0; }
 .cielo-estrellas { position: absolute; inset: 0 0 24%; opacity: var(--noche); background:
   radial-gradient(circle at 7% 22%, #fff 1px, transparent 1.6px), radial-gradient(circle at 16% 58%, #ffffffb0 .8px, transparent 1.4px), radial-gradient(circle at 24% 12%, #ffffffc0 .9px, transparent 1.5px),
   radial-gradient(circle at 33% 36%, #ffffff90 .8px, transparent 1.4px), radial-gradient(circle at 41% 9%, #fff 1px, transparent 1.7px), radial-gradient(circle at 52% 28%, #ffffffa0 .8px, transparent 1.4px),
@@ -579,8 +577,8 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 .cielo-nota svg { width: .85em; height: .85em; fill: #fff; vertical-align: -.06em; }
 .portada-clase { justify-self: start; margin-top: 14px; }
 /* al entrar a Hoy el sol sube desde el horizonte hasta tu hora y las lomas se acomodan */
-:is(.primera, .entra) .brazo.sol { animation: sube-sol .9s var(--sube) both; }
-:is(.primera, .entra) .brazo.luna { animation: sube-sol .9s var(--sube) both; }
+:is(.primera, .entra:not(.vt)) .brazo.sol { animation: sube-sol .9s var(--sube) both; }
+:is(.primera, .entra:not(.vt)) .brazo.luna { animation: sube-sol .9s var(--sube) both; }
 :is(.primera, .entra) .lomas { animation: lomas .7s var(--sube) both; }
 .entra .cons { animation: cons .5s .45s ease both; }
 @keyframes sube-sol { from { transform: rotate(-74deg); } }
@@ -590,7 +588,6 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 /* ---------- widgets de Hoy (bento) ---------- */
 .w-dinero-c .w-fila { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; width: 100%; }
 .w-dinero-c .w-dinero { margin: 4px 0 0; }
-.w-linea { flex: none; width: 132px; height: 46px; }
 .w-pres { display: block; width: 100%; height: 4px; margin-top: 4px; border-radius: 4px; background: var(--sup2); overflow: hidden; }
 .w-pres i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--blanco); transition: width .9s var(--sube); }
 .w-pres i.r { background: var(--rojo-punto); }
@@ -618,8 +615,6 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 .quieta .linea-pts { animation: none; }
 
 /* ---------- Dinero ---------- */
-.saldo-fila { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
-.saldo-fila .w-linea { width: 120px; height: 44px; margin-bottom: 6px; }
 .cuenta { box-shadow: var(--filo); }
 .cuenta-parte { display: block; height: 3px; margin-top: 10px; border-radius: 3px; background: linear-gradient(to right, var(--blanco) calc(var(--p) * 100%), var(--linea) 0); }
 .btn-resumen { margin: 4px 0 6px; }
@@ -725,11 +720,6 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 ::view-transition-image-pair(cuadro) { border-radius: 26px; overflow: clip; }
 ::view-transition-old(cuadro), ::view-transition-new(cuadro) { height: 100%; object-fit: cover; object-position: 0 0; animation-duration: .26s; }
 
-/* ---------- anillo de avance (Tareas y Pendientes) ---------- */
-.matriz circle { fill: var(--linea); }
-.matriz .on { fill: var(--blanco); transform-box: fill-box; transform-origin: center; animation: enciende .32s var(--sube) both; animation-delay: calc(var(--k) * 34ms + .1s); }
-.matriz .r { fill: var(--rojo-punto); }
-.quieta .matriz .on { animation: none; }
 .estado .avance-sem { display: block; font-size: 14px; }
 
 /* ---------- lo recién anotado se abre en su lugar ---------- */
@@ -1003,6 +993,117 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 
 @media (prefers-reduced-motion: reduce) {
   #una-campos .una-f, .foto.llega img, .foto.espera::after, #visor, #anio, .an-meses i, .an-cons g path { animation: none !important; }
-  #vista.primera > .widgets, .brazo, .lomas, .cons, .sol .astro::before, .primera .w-mes-pts, .recien, .recien::before, .matriz .on, .medidor .on, .ritmo, .copias-tira i.on::after, .antes-despues > i { animation: none !important; }
+  #vista.primera > .widgets, .brazo, .lomas, .cons, .sol .astro::before, .primera .w-mes-pts, .recien, .recien::before, .medidor .on, .ritmo, .copias-tira i.on::after, .antes-despues > i { animation: none !important; }
   .regla i::after, .ag-marca { transition: none !important; }
+}
+
+/* =================== versión 9 =================== */
+/* ---------- paisajes: cada sección es otro lugar bajo el mismo cielo ---------- */
+/* Las tarjetas agarran un poco de la luz del horizonte en su filo de arriba */
+:root { --filo: inset 0 1px 0 rgba(255, 255, 255, .06); }
+@supports (color: color-mix(in srgb, red, blue)) { :root { --filo: inset 0 1px 0 color-mix(in srgb, var(--luz, #555) 34%, transparent); } }
+.escena { position: relative; isolation: isolate; margin: calc(-18px - env(safe-area-inset-top)) -16px 0; padding: calc(18px + env(safe-area-inset-top)) 0 0; overflow: hidden; background: linear-gradient(var(--ca), var(--cb) 88%); color: #fff; }
+.escena .cab { position: relative; z-index: 2; margin: 10px 22px 0; }
+.escena .cab p { color: rgba(255, 255, 255, .9); }
+.escena .cab :is(.btn-chico, .icono-btn) { background: rgba(0, 0, 0, .36); border-color: rgba(255, 255, 255, .16); color: #fff; }
+.escena .saldo-total { position: relative; z-index: 2; margin: 14px 22px -30px; pointer-events: none; }
+.esc-lienzo { position: relative; width: min(100%, 460px); aspect-ratio: 400 / 168; margin: 0 auto; }
+#lienzo { cursor: ew-resize; touch-action: pan-y; outline: none; }
+#lienzo:focus-visible::after { content: ""; position: absolute; inset: 4px 8px; border: 2px solid #fff; border-radius: 18px; }
+.esc-dib { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.esc-astro { position: absolute; inset: 0; pointer-events: none; }
+/* el brazo gira desde el centro del arco, que aquí queda más abajo que en Hoy (centro 233, radio 211, en 168 de alto) */
+.esc-lienzo .brazo { bottom: -38.69%; height: 125.6%; }
+.esc-nota { min-height: 2.8em; margin: 8px 6px 14px; color: var(--tenue); font-size: 15px; line-height: 1.4; }
+.esc-nota b { color: var(--texto); font-weight: 650; }
+.escena + .segmento-pills, .escena + .tarjeta { margin-top: 14px; }
+.esc-marca { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 5px rgba(255, 255, 255, .14); opacity: 0; transition: opacity .2s; pointer-events: none; }
+.leyendo .esc-marca { opacity: 1; }
+.leyendo .esc-marca { transition: opacity .2s, transform .18s var(--sube); }
+@media (min-width: 700px) { .escena { border-radius: 0 0 28px 28px; } }
+
+/* estrellas de Tareas */
+.es-t { fill: #fff; } .es-t.tarde { fill: none; stroke: #fff; stroke-width: .18; }
+.es-ex { fill: #d71921; }
+.hilo { fill: none; stroke: rgba(255, 255, 255, .6); stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 0 4; }
+/* pueblo y ciudad */
+.casa { fill: var(--casa); } .techo { fill: none; stroke: var(--m1); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ventana { fill: rgba(255, 255, 255, .15); } .ventana.si { fill: #ffdf9e; }
+.brillo { fill: #ffcf7a; opacity: .16; }
+.antena { stroke: rgba(255, 255, 255, .6); stroke-width: 1.4; }
+.abajo { fill: #e2232b; stroke: rgba(255, 255, 255, .85); stroke-width: 1.2; }
+/* montañas */
+.monte { fill: var(--m1); } .sombra { fill: var(--m2); } .nieve { fill: #f4f4f5; }
+.raya { fill: none; stroke: rgba(255, 255, 255, .7); stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 0 5; }
+.raya-t { fill: #fff; font-size: 12px; font-weight: 650; }
+.asta { stroke: #fff; stroke-width: 1.8; } .bandera { fill: #e2232b; }
+/* mar */
+.mar3 { fill: var(--agua); opacity: .5; } .mar1 { fill: var(--agua); } .mar2 { fill: var(--agua2); } .mar4 { fill: #000; }
+.ola { fill: none; stroke: rgba(255, 255, 255, .85); stroke-width: 2; }
+.v1 { fill: #fff; } .v2 { fill: rgba(255, 255, 255, .72); } .casco { fill: #e2232b; }
+/* globos */
+.g1 { fill: #e9e9ec; } .g2 { fill: #a5a8b0; } .sig .g1 { fill: #d71921; } .sig .g2 { fill: #fff; }
+.g3 { fill: none; stroke: rgba(255, 255, 255, .8); stroke-width: 1; } .g4 { fill: #fff; }
+/* lunas de la semana */
+.lunita circle { fill: rgba(255, 255, 255, .16); } .lunita path { fill: #f4f4f5; }
+.lunita.hoy circle { stroke: rgba(255, 255, 255, .7); stroke-width: .09; }
+
+/* al entrar el paisaje sube completo, como una sola capa (figura por figura se trababa); al bajar la página el sol se mete detrás */
+.entra:not(.vt) .esc-dib { animation: llega-lugar .5s var(--sube) both; }
+::view-transition-new(lugar) { animation: llega-lugar .32s var(--sube) both; }
+::view-transition-old(lugar) { animation: vt-desvanece .2s ease both; }
+@keyframes llega-lugar { from { opacity: 0; transform: translateY(26px); } }
+/* mientras el sol viaja entre secciones no se mueve además por su cuenta: eso obligaba a recalcular toda la página en cada cuadro */
+html[data-vt] .astro::before { animation-play-state: paused; }
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .esc-astro { animation: ponerse linear both; animation-timeline: scroll(root block); animation-range: 0 240px; }
+  }
+}
+@keyframes ponerse { to { transform: translateY(96px); } }
+/* el sol (o la luna) es uno solo: al cambiar de sección viaja a su lugar nuevo, siempre detrás del paisaje */
+.cielo:not(.es-noche) .sol .astro, .cielo.es-noche .luna .astro, html:not(.noche) .escena .sol .astro, .noche .escena .luna .astro { view-transition-name: astro; }
+.esc-dib { view-transition-name: lugar; }
+::view-transition-group(astro) { animation-duration: .32s; animation-timing-function: var(--sube); z-index: 1; }
+::view-transition-group(lugar) { animation-duration: .32s; animation-timing-function: var(--sube); z-index: 1; }
+
+/* ---------- cuadros de Hoy: ventanas a cada lugar ---------- */
+.widget { background: linear-gradient(var(--va), var(--vb)); isolation: isolate; }
+.widget:active { background: linear-gradient(var(--va), var(--vb)); }
+.w-lugar .ola { display: none; }
+/* la base se oscurece para que el texto se lea sobre cualquier paisaje, a cualquier hora */
+.widget::after { content: ""; position: absolute; inset: 30% 0 0; z-index: -1; background: linear-gradient(transparent, rgba(0, 0, 0, .5) 45%, rgba(0, 0, 0, .66)); }
+.w-lugar { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.widget .w-et { color: rgba(255, 255, 255, .86); }
+.widget small { color: rgba(255, 255, 255, .8); }
+.widget small b { color: #fff; }
+.widget .w-num.tenue { color: rgba(255, 255, 255, .8); }
+.widget .puntos7 i:not(.con):not(.ex), .widget .w-barras i:not(.con):not(.hoy) { background: rgba(255, 255, 255, .24); }
+.widget .puntos7 i.hoy { outline-color: rgba(255, 255, 255, .8); }
+.widget .w-mes-pts i:not([class*="h1"]):not([class*="h2"]):not([class*="h3"]) { background: rgba(255, 255, 255, .16); }
+.widget .w-mes-pts i.h1 { background: rgba(255, 255, 255, .42); }
+
+/* el punto de la barra también es el sol; de noche es la luna */
+.barra-punto::before { width: 6px; height: 6px; margin-left: -3px; }
+.noche .barra-punto::before { background: #f4f4f5; }
+
+/* ---------- PIN y reloj de estudio ---------- */
+.can-cielo { position: absolute; left: 0; right: 0; top: 0; height: 44%; z-index: -1; overflow: hidden; background: linear-gradient(var(--ca), var(--cb) 84%); }
+#candado { isolation: isolate; }
+.can-cielo .esc-lienzo { margin-top: calc(26px + env(safe-area-inset-top)); }
+.can-cielo .lomas { height: 34%; }
+.pin-puntos i { border-color: rgba(255, 255, 255, .85); }
+.enfoque { isolation: isolate; }
+.enf-cielo { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: linear-gradient(var(--ca), var(--cb) 84%); }
+.enf-cielo .lomas { height: 24%; }
+.enf-astro { position: absolute; left: 50%; bottom: 25%; width: 0; height: 0; transform: translateY(calc((var(--baja, 0) - .62) * 34dvh)); transition: transform 1.2s linear; }
+.enf-astro .astro { left: -44px; top: -44px; width: 88px; height: 88px; background: #e2232b; }
+.enf-astro .astro::before { content: ""; position: absolute; inset: -46px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 96, 72, .42) 34%, rgba(255, 96, 72, 0) 70%); }
+.es-descanso .enf-astro .astro { background: #f4f4f5; } .es-descanso .enf-astro .astro::before { background: radial-gradient(circle, rgba(255, 255, 255, .2) 34%, rgba(255, 255, 255, 0) 70%); }
+.enfoque-et, .enfoque-sub, .enfoque-fin .tenue { color: #fff; }
+.enfoque-anillo circle { fill: rgba(255, 255, 255, .2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .esc-dib { animation: none !important; }
+  .esc-marca, .enf-astro { transition: none !important; }
 }

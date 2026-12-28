@@ -49,6 +49,7 @@ async def copias(b):
     await pg.set_input_files('#cargar', archivo('respaldo.json', json.dumps(chico))); await esp(600); await pg.click('#si'); await esp(900)
     ok('copias: cargar un respaldo guarda antes cómo estaba todo', any(x['motivo'] == 'cargar' and x['movs'] == len(json.loads(DEMO)['movs']) for x in await pg.evaluate(COPIAS)) and await pg.evaluate('PUNTO.datos.movs.length') == 0)
     await pg.click('#a-ajustes'); await esp(700)
+    await pg.locator('#copias-txt').scroll_into_view_if_needed(); await pg.wait_for_timeout(200)
     ok('copias: la tira de Ajustes prende el día de hoy en rojo', await pg.locator('.copias-tira i.hoy.on').count() == 1 and '2 copias guardadas' in await pg.inner_text('#copias-txt'), await pg.inner_text('#copias-txt'))
     await pg.click('#ver-copias'); await esp(600); await pg.locator('.copia', has_text='Antes de cargar').click(); await esp(800)
     txt = await pg.inner_text('.antes-despues'); ok('copias: antes de regresar compara cómo estás y cómo quedarías', '1 tarea' in txt and 'movimientos' in txt, txt.replace('\n', ' '))
@@ -244,7 +245,7 @@ async def paneles(b):
     g = await durante('.barra [data-ir=hoy]'); ok('movimiento: y al volver regresa a su cuadro', not vt or '::view-transition-group(cuadro)' in g, str(g)[:200])
     ok('movimiento: no deja marcas puestas', await pg.evaluate("[...document.querySelectorAll('#vista *')].every(e => !e.style.viewTransitionName)"))
     await pg.click('.barra [data-ir=tareas]'); await esp(700); s = [t for t in D['tareas'] if '2026-12-14' <= t['fecha'] <= '2026-12-20']; h = sum(t['hecha'] for t in s)
-    ok('tareas: el anillo ya no gira, marca lo entregado de la semana', await pg.locator('.gira').count() == 0 and await pg.locator('.matriz .on').count() == max(1 if h else 0, 12 * h // len(s)) and f'{h} de {len(s)}' in await pg.inner_text('.avance-sem'), f'{h} de {len(s)}')
+    ok('tareas: el anillo ya no gira, marca lo entregado de la semana', await pg.locator('.gira').count() == 0 and await pg.locator('.escena .es-t').count() == min(16, sum(not t['hecha'] for t in D['tareas'])) and f'{h} de {len(s)}' in await pg.inner_text('.avance-sem'), f'{h} de {len(s)}')
     await pg.click('#t-materias .pastilla >> nth=1'); await pg.fill('#t-texto', 'Renglón nuevo'); await pg.click('#t-anotar'); await esp(600); ok('movimiento: la tarea nueva se abre en su lugar', 'Renglón nuevo' in await pg.inner_text('.tarea.recien'))
     ok('paneles: sin errores', not errs, str(errs[:3])); await ctx.close()
 

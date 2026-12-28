@@ -52,7 +52,7 @@ async def main():
         ok('al bajar aparece el título chico "Tu dinero"', await pg.evaluate("document.documentElement.classList.contains('con-titulo')") and (await pg.inner_text('#titulo-fijo')).strip() == 'Tu dinero')
         await pg.evaluate("scrollTo(0, 0)"); await espera(400)
         ok('al subir se va', not await pg.evaluate("document.documentElement.classList.contains('con-titulo')"))
-        ok('la línea del saldo aparece junto al total', await pg.locator('.saldo-c .linea-pts').count() == 1)
+        ok('la línea del saldo aparece junto al total', await pg.locator('.escena .saldo-total').count() == 1 and await pg.locator('.escena .ola').count() == 1)  # desde la versión 9 la línea es la superficie del mar
         partes = await pg.evaluate("[...document.querySelectorAll('.cuenta-parte')].map(i => Number(getComputedStyle(i).getPropertyValue('--p')))")
         ok('cada cuenta muestra su parte del total (suman 100% si no hay negativas)', abs(sum(partes) - 1) < 0.01, str(partes))
 

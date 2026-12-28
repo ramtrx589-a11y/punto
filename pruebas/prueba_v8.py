@@ -233,7 +233,7 @@ async def quieto(b):
     await pg.focus('#cielo'); await pg.keyboard.press('End'); await esp(40); await pg.keyboard.press('Escape'); await esp(40); vuelve = await pg.get_attribute('#cielo', 'aria-valuetext'); await pg.click('#ver-anio'); await esp(40); r.append(await pg.evaluate(vivas)); await pg.click('[data-an=sigue]'); await esp(40); r.append(await pg.evaluate(vivas)); num = await pg.inner_text('.an-num b'); await esp(900)
     ok('movimiento reducido: el cielo y el año aparecen sin animarse, con los números completos', r == [0, 0, 0] and vuelve.startswith('10:20') and num == await pg.inner_text('.an-num b'), f'{r} {vuelve} {num}'); await ctx.close()
     # en reposo, Hoy casi no trabaja: solo el brillo del sol, que no obliga a redibujar
-    ctx, pg, errs = await nuevo(b, con(horario=[], fijos=[]), hora='16:00'); await pg.wait_for_timeout(1200); r = await pg.evaluate("document.getAnimations().filter(x => x.playState === 'running').map(x => x.animationName)"); ok('en reposo solo se anima el brillo del sol', r == ['halo'], str(r)); await ctx.close()
+    ctx, pg, errs = await nuevo(b, con(horario=[], fijos=[]), hora='16:00'); await pg.wait_for_timeout(1200); r = await pg.evaluate("document.getAnimations().filter(x => x.playState === 'running' && x.timeline === document.timeline).map(x => x.animationName)"); ok('en reposo solo se anima el brillo del sol', r == ['halo'], str(r)); await ctx.close()
 
 async def letrero(b):  # el número de Ajustes va con la versión más nueva que tiene pruebas
     n = max(int(m[1]) for f in os.listdir(AQUI) if (m := re.fullmatch(r'prueba_v(\d+)\.py', f))); ctx, pg, errs = await nuevo(b); await pg.click('#a-ajustes'); await pg.wait_for_timeout(600); t = await pg.text_content('#vista')

@@ -52,10 +52,10 @@
     $$('[data-empieza]').forEach(el => { el.textContent = fmtMin(aMin(el.dataset.empieza) - m); });
     const k = claveClase() + '|' + hoyIso();
     if (claveVista !== null && k !== claveVista && !hojaAbierta && !enfoqueAbierto && (seccion === 'hoy' || (seccion === 'tareas' && tLista === 'horario'))) refrescar();
-    claveVista = k; if (cieloHora === null) moverCielo();
+    claveVista = k; pintarCielo(); if (cieloHora === null) moverCielo();
     revisarEnfoque();
   }, 20000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && arrancada) { if (cieloHora === null) moverCielo(); revisarEnfoque(); copiaDiaria(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && arrancada) { pintarCielo(); if (cieloHora === null) moverCielo(); revisarEnfoque(); copiaDiaria(); } });
   if (desdeLocal) arrancar(); // dibuja ya, sin esperar a IndexedDB
   leerBD().then(v => {
     if (v && typeof v === 'object' && (!desdeLocal || (v.t || 0) > (D.t || 0))) {

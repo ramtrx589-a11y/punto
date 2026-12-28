@@ -7,9 +7,9 @@
     if (peFecha && peFecha < hoyS) peFecha = null;
     const opciones = [['', 'Sin fecha'], [hoyS, 'Hoy'], [iso(masDias(h, 1)), 'Mañana']], enLista = opciones.some(o => o[0] === (peFecha || ''));
     vista.innerHTML = `
-      <div class="cab"><div><h1>Pendientes</h1><p>Lo que no es de la prepa</p></div></div>
+      ${escena('pueblo', { titulo: 'Pendientes', sub: 'Lo que no es de la prepa', que: 'Recorrer tus pendientes', ...lugarPueblo(pend, hechos), nota: D.pendientes.length ? 'Cada casa es un pendiente. Al terminarlo se le prende la luz.' : 'Aquí cada pendiente será una casa del pueblo.' })}
       ${segmento()}
-      <div class="estado">${matriz(hechos.length, D.pendientes.length)}<div><b>${n ? `${n} ${n === 1 ? 'pendiente' : 'pendientes'}` : 'Nada pendiente'}</b><span>${n ? (pend[0].fecha ? `El más cercano: ${cuando(pend[0].fecha)}` : 'Ninguno tiene fecha') : 'Anota lo que tengas que hacer o comprar'}</span></div></div>
+      <div class="estado"><div><b>${n ? `${n} ${n === 1 ? 'pendiente' : 'pendientes'}` : 'Nada pendiente'}</b><span>${n ? (pend[0].fecha ? `El más cercano: ${cuando(pend[0].fecha)}` : 'Ninguno tiene fecha') : 'Anota lo que tengas que hacer o comprar'}</span></div></div>
       <section class="tarjeta">
         <span class="etq">Qué tienes que hacer</span>
         <input class="campo" id="pe-texto" maxlength="200" placeholder="Ej. comprar cadena para la bici" value="${esc(peTexto)}" autocomplete="off">
