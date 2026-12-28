@@ -5,7 +5,7 @@
   function historial() {
     clearTimeout(tHist);
     tHist = setTimeout(() => {
-      const t = (seccion && seccion !== 'hoy' ? 1 : 0) + (enfoqueAbierto ? 1 : 0) + (hojaAbierta ? 1 : 0) + (visorAbierto ? 1 : 0);
+      const t = (seccion && seccion !== 'hoy' ? 1 : 0) + (enfoqueAbierto ? 1 : 0) + (hojaAbierta ? 1 : 0) + (visorAbierto ? 1 : 0) + (anioAbierto ? 1 : 0);
       if (t > prof) while (prof < t) { prof++; history.pushState({ p: prof }, ''); }
       else if (t < prof) { ignorarPop++; ignorarHasta = Date.now() + 1000; history.go(t - prof); prof = t; }
     }, 0);
@@ -14,7 +14,7 @@
     if (ignorarPop && Date.now() < ignorarHasta) { ignorarPop--; return; }
     ignorarPop = 0; prof = (e.state && e.state.p) || 0;
     if (bloqueada) return;
-    if (visorAbierto) cerrarVisor(); else if (hojaAbierta) cerrarHoja(); else if (enfoqueAbierto) cerrarEnfoque(); else if (seccion !== 'hoy') ir('hoy'); else historial();
+    if (visorAbierto) cerrarVisor(); else if (anioAbierto) cerrarAnio(); else if (hojaAbierta) cerrarHoja(); else if (enfoqueAbierto) cerrarEnfoque(); else if (seccion !== 'hoy') ir('hoy'); else historial();
   });
 
   // ---------- hoja de abajo ----------

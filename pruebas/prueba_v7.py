@@ -2,7 +2,7 @@
 Las fechas, los puntos de la imagen y los tamaños se comparan contra un cálculo hecho aquí, aparte de la app.
 Uso: python pruebas/prueba_v7.py http://localhost:8077/ [http://localhost:8060/ con la versión 6, para probar que los datos abren en las dos]
      SOLO=fotos,semana python pruebas/prueba_v7.py …   corre solo esos grupos"""
-import asyncio, base64, datetime as dt, json, os, re, struct, subprocess, sys, tempfile, zlib
+import asyncio, base64, datetime as dt, json, math, os, re, struct, subprocess, sys, tempfile, zlib
 from playwright.async_api import async_playwright
 U = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8077/'
 U_V6 = sys.argv[2] if len(sys.argv) > 2 else None
@@ -250,7 +250,6 @@ async def candado(b):
     ok('candado: sin errores', not errs, str(errs[:3])); await ctx.close()
 
 # ---------- la imagen de la semana ----------
-DIG = {'0': '.##.#..##..##..##..##..#.##.', '1': '..#..##...#...#...#...#..###', '2': '.##.#..#...#..#..#..#...####', '3': '###....#...#.##....#...####.', '4': '#..##..##..####...#...#...#', '5': '####'}
 async def semana(b):
     lun = HOY - dt.timedelta(days=HOY.weekday()); f = lambda i: (lun + dt.timedelta(days=i)).isoformat(); T = lambda i, d, hecha=None: {'id': f't{i}', 'materia': 'Química', 'texto': 'Secreto', 'tipo': 'tarea', 'fecha': f(d), 'hecha': hecha is not None, 'hechaEn': f(hecha) if hecha is not None else None, 'creada': i}
     tareas = [T(1, 0, 0), T(2, 1, 1), T(3, 1, 2), T(4, 2, 2), T(5, 4), T(6, 6), T(7, -3, -4), T(8, -2, -2), T(9, 9)]; est = [(0, 25), (1, 60), (2, 15), (2, 1), (-1, 90)]
@@ -259,17 +258,19 @@ async def semana(b):
     await pg.click('.barra [data-ir=tareas]'); await esp(700); await pg.click('#ver-semana'); await esp(1000)
     # se leen los pixeles de la imagen y se comparan con lo que debería haber prendido
     LEE = """() => { const c = document.querySelector('#sem-img'), x = c.getContext('2d'), v = (a, b) => { const d = x.getImageData(Math.round(a), Math.round(b), 1, 1).data; return d[0] > 200 && d[1] > 200 ? 1 : d[0] > 180 ? 'r' : 0; };
-      const anillo = [], dentro = []; for (let j = 0; j < 25; j++) for (let i = 0; i < 25; i++) { const d = Math.hypot(i - 12, j - 12); if (d > 12.45) continue; const p = v(165 + (i + .5) * 30, 158 + (j + .5) * 30); (d > 11.55 ? anillo : dentro).push([i, j, p]); }
-      return { w: c.width, h: c.height, anillo, dentro, estudio: Array.from({ length: 7 }, (_, d) => Array.from({ length: 5 }, (_, k) => v(100 + d * 58, 1260 - k * 25)).filter(Boolean).length), racha: Array.from({ length: 7 }, (_, y) => Array.from({ length: 4 }, (_, a) => v(649 + a * 19, 1158 + y * 19)).map(p => (p ? '#' : '.')).join('')).join('') }; }"""
-    r = await pg.evaluate(LEE); n = len(r['anillo']); ok('semana: la imagen mide 1080 × 1350', (r['w'], r['h']) == (1080, 1350))
-    # vencen esta semana 6, entregadas 4 (3 a tiempo); el «4» al doble en el centro
-    ok('semana: el anillo prende 4 de 6 y termina en rojo', sum(1 for a in r['anillo'] if a[2]) == round(n * 4 / 6) and sum(1 for a in r['anillo'] if a[2] == 'r') == 1, f"{sum(1 for a in r['anillo'] if a[2])} de {n}")
-    pix = sorted((i, j) for i, j, p in r['dentro'] if p); x0, y0 = (25 - 8) // 2, (25 - 14) // 2; cuatro = ['#..#', '#..#', '#..#', '####', '...#', '...#', '...#']
-    ok('semana: el número del centro es el de tus entregas', pix == sorted((x0 + fx * 2 + a, y0 + fy * 2 + c) for fy, fila in enumerate(cuatro) for fx, ch in enumerate(fila) if ch == '#' for a in (0, 1) for c in (0, 1)), str(len(pix)))
+      const p = [...x.getImageData(0, 150, 1080, 600).data], rojo = [0, 0, 0]; for (let k = 0; k < p.length; k += 4) if (p[k] > 215 && p[k + 1] < 50 && p[k + 2] < 60) { rojo[0]++; rojo[1] += k / 4 % 1080; rojo[2] += 150 + Math.floor(k / 4 / 1080); }
+      // estrellas prendidas: manchas de blanco puro en el lugar de la constelación (las rayitas que las unen son más tenues)
+      const L = 640, A = 215, f = x.getImageData(220, 300, L, A).data, visto = new Uint8Array(L * A), blanca = q => f[q * 4] > 250 && f[q * 4 + 1] > 250 && f[q * 4 + 2] > 250; let estrellas = 0;
+      for (let q = 0; q < L * A; q++) if (!visto[q] && blanca(q)) { estrellas++; const cola = [q]; visto[q] = 1; while (cola.length) { const c0 = cola.pop(), cx = c0 % L; for (const d of [-1, 1, -L, L, -L - 1, -L + 1, L - 1, L + 1]) { const w = c0 + d; if (w < 0 || w >= L * A || Math.abs(w % L - cx) > 1 || visto[w] || !blanca(w)) continue; visto[w] = 1; cola.push(w); } } }
+      return { w: c.width, h: c.height, estrellas, sol: [rojo[1] / rojo[0], rojo[2] / rojo[0]], estudio: Array.from({ length: 7 }, (_, d) => Array.from({ length: 5 }, (_, k) => v(100 + d * 58, 1260 - k * 25)).filter(Boolean).length), racha: Array.from({ length: 7 }, (_, y) => Array.from({ length: 4 }, (_, a) => v(649 + a * 19, 1158 + y * 19)).map(p => (p ? '#' : '.')).join('')).join('') }; }"""
+    r = await pg.evaluate(LEE); ok('semana: la imagen mide 1080 × 1350', (r['w'], r['h']) == (1080, 1350))
+    # vencen esta semana 6, entregadas 4 (3 a tiempo). El arco es la semana: el sol va en 4/6 del camino (radio 430, 64.2° a cada lado del centro)
+    g = math.radians(-64.2 + 128.4 * 4 / 6); x, y = 540 + 430 * math.sin(g), 668 - 430 * math.cos(g); ok('semana: el sol va en 4 de 6', math.dist(r['sol'], (x, y)) < 2, f"{[round(v, 1) for v in r['sol']]} · {x:.1f}, {y:.1f}")
+    ok('semana: una estrella prendida por cada entrega', r['estrellas'] == 4, str(r['estrellas']))
     ok('semana: el estudio de cada día, un punto por cada 15 min', r['estudio'] == [2, 4, 2, 0, 0, 0, 0], str(r['estudio']))
     # racha: de la más nueva hacia atrás, hasta la primera tarde. t4 (a tiempo) y luego t3 (tarde) → 1
     ok('semana: la racha', r['racha'] == '..#..##...#...#...#...#..###', r['racha'])
-    t = await pg.evaluate('window.__t.join(" | ")'); ok('semana: el texto dice lo mismo', 'de 6 entregas' in t and '3 a tiempo' in t and '1 h 41 min' in t and '21 al 27 de diciembre' in t, t)
+    t = await pg.evaluate('window.__t.join(" | ")'); ok('semana: el texto dice lo mismo', '| 4 | de 6 entregas' in t and '3 a tiempo' in t and '1 h 41 min' in t and '21 al 27 de diciembre' in t, t)
     ok('semana: no lleva tu nombre, ni materias, ni dinero', not re.search(r'Rigoberta|Química|Secreto|\$', t)); et = await pg.get_attribute('#sem-img', 'aria-label'); ok('semana: el lector de pantalla la describe', '4 de 6 entregas' in et and '1 h 41 min' in et, et)
     async with pg.expect_download() as d: await pg.click('#sem-ok')
     p = open(await (await d.value).path(), 'rb').read(); ok('semana: «Compartir» da un PNG de ese tamaño', (await d.value).suggested_filename == f'punto-semana-{f(0)}.png' and p[:8] == b'\x89PNG\r\n\x1a\n' and struct.unpack('>II', p[16:24]) == (1080, 1350), f'{len(p) // 1000} KB')

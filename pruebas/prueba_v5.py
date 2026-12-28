@@ -1,4 +1,4 @@
-"""Pruebas de Punto v5: matriz Glyph, transiciones, título fijo, hoja con botón de cerrar, búsqueda en todo, Resumen
+"""Pruebas de Punto v5: transiciones, título fijo, hoja con botón de cerrar, búsqueda en todo, Resumen
 (con sus números comparados contra un cálculo independiente), compatibilidad de datos con la versión anterior y
 los 3 errores de la versión 4 que se corrigieron. Datos ficticios de pruebas/datos-demo.mjs.
 Uso: python pruebas/prueba_v5.py http://localhost:8077/ [http://localhost:8070/ para probar la compatibilidad con la v4]"""
@@ -27,19 +27,11 @@ async def main():
         b = await p.chromium.launch()
         ctx, pg, errs = await nuevo(b); espera = lambda ms=500: pg.wait_for_timeout(ms)
 
-        # ---------- matriz Glyph ----------
+        # ---------- parte de arriba de Hoy ----------
         ok('Hoy sigue diciendo el número del día', (await pg.inner_text('.dia-num')).strip() == '20')
-        n_on = await pg.locator('#matriz .gm-leds .on').count()
-        ok('la matriz dibuja el 20 con LEDs', n_on > 60, str(n_on))
-        ok('el anillo marca la hora (13:30 → 56% del día, con el LED de ahora en rojo)', await pg.locator('#matriz .gm-leds .r.p').count() == 1 and await pg.locator('#matriz .gm-leds .a').count() > 30)
-        caps = [await pg.inner_text('#gm-et')]
-        for _ in range(4):
-            await pg.click('#matriz'); await espera(250); caps.append(await pg.inner_text('#gm-et'))
-        ok('tocar la matriz cambia de dato: tareas, cumpleaños y meta, y vuelve al día', 'tareas pendientes' in caps[1] and 'Abuela Rosa' in caps[2] and 'meta' in caps[3] and caps[4] == caps[0], ' | '.join(caps))
+        # la matriz se cambió por el cielo en la versión 8 (se prueba en prueba_v8.py). Lo que enseñaba al tocarla sigue en los cuadros de Hoy
         pend = await pg.evaluate("PUNTO.datos.tareas.filter(t => !t.hecha).length")
-        await pg.click('#matriz'); await espera(250)
-        ok('la cara de tareas dice el número correcto', caps[1].startswith(f'{pend} tareas'), caps[1])
-        ok('los puntitos de abajo marcan la cara actual', await pg.locator('.gm-pasos i.on').count() == 1)
+        ok('las tareas pendientes, el cumpleaños que sigue y la meta siguen a la vista en Hoy', (await pg.inner_text('.w-tareas .w-num')).strip() == str(pend) and 'Abuela Rosa' in await pg.inner_text('.w-cumple') and '%' in await pg.inner_text('.w-meta'))
 
         # ---------- widgets nuevos ----------
         ok('widgets de estudio y "tu mes en puntos"', await pg.locator('.widget.w-estudio').count() == 1 and await pg.locator('.w-mes-pts i').count() == 20)
@@ -126,7 +118,7 @@ async def main():
         ok('Dinero también abre el Resumen', (await pg.inner_text('.cab h1')).strip() == 'Resumen')
         ok('8 semanas de entregas y promedio por materia con la raya de aprobatoria', await pg.locator('.mini-barras span').count() == 8 and await pg.locator('.fila-cr').count() == 6 and await pg.locator('.cr-apr').count() == 6)
         await pg.click('#res-volver'); await espera(700)
-        ok('"Listo" regresa a Hoy', await pg.locator('#matriz').count() == 1)
+        ok('"Listo" regresa a Hoy', await pg.locator('#cielo').count() == 1)
         ok('sin errores en la consola', not errs, str(errs[:3]))
         await ctx.close()
 
@@ -165,7 +157,7 @@ async def main():
         ok('con "reducir movimiento" no hay transición de vista', not await pg.evaluate("document.documentElement.dataset.vt"))
         an = await pg.evaluate("getComputedStyle(document.querySelector('.barra [data-ir=dinero]')).animationName")
         await pg.click('.barra [data-ir=hoy]'); await espera(400)
-        ok('…y los LEDs de la matriz se ven de inmediato', await pg.evaluate("getComputedStyle(document.querySelector('#matriz .on')).opacity") == '1')
+        ok('…y el sol se ve de inmediato', await pg.evaluate("getComputedStyle(document.querySelector('#cielo .sol')).opacity") == '1')
         await ctx.close()
 
         # ---------- compatibilidad de datos con la versión 4 ----------

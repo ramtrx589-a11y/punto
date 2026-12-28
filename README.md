@@ -14,7 +14,7 @@ Se instala desde Chrome con "Instalar app".
   - `08-copias` copias automáticas · `11-paneles` orden de los paneles y próximos 7 días · `25-necesito` calculadora de calificaciones
   - `26-traer-moodle` lee el calendario de Moodle (.ics) · `35-limites` límites por categoría y ritmo del mes · `52-avisos` avisos en el celular
   - `27-fotos` fotos en las tareas y su visor · `28-una-linea` anotar en una línea · `72-semana` la imagen de tu semana en puntos
-  - `06-matriz` la matriz Glyph de Hoy · `07-graficas` línea de puntos, tablas de datos y globos al tocar
+  - `06-cielo` el cielo de Hoy · `73-anio` Tu año en Punto · `07-graficas` línea de puntos, tablas de datos y globos al tocar
   - `50-ajustes` ajustes y respaldo · `60-candado` PIN y huella · `70-resumen` estadísticas · `71-buscar` búsqueda en todo · `90-arranque` arranque y versión nueva
 - `src/comun/agenda.js`: qué hay en cada día. Lo usan la app y `sw.js`, para que los avisos digan lo mismo que ves en Hoy.
 - `src/app.css`: el estilo. `src/index.html`: la página base. `src/sw.js`: el modo sin internet y los avisos.
@@ -34,10 +34,23 @@ Los avisos usan Periodic Background Sync: solo funcionan con Punto instalado des
 
 ## Qué pasa al abrir
 
-Para que abra rápido, lo primero que se dibuja es lo que cabe en la pantalla (la matriz y los cuadros), ya visible y con los números completos.
+Para que abra rápido, lo primero que se dibuja es lo que cabe en la pantalla (el cielo y los cuadros), ya visible y con los números completos.
 Las tarjetas de abajo entran justo después de ese primer dibujo (`trasDibujar` en `02-efectos`, `vHoy` en `10-hoy`).
-La matriz se enciende con una sola animación; punto por punto solo al tocarla o al volver a Hoy.
+El sol sube a su lugar con una sola rotación. En reposo solo se anima su brillo.
 En Chrome 123 o más nuevo, `sw.js` registra una ruta fija: la página guardada se lee sin despertar antes el modo sin internet.
+
+## El cielo de Hoy
+
+El arco va de las 6:00 a las 19:30 y se estira si una clase empieza antes o acaba después. El sol va en la hora del celular y las partes gruesas
+son las clases de hoy. De noche sale la luna con su fase, calculada con la vuelta promedio (se puede adelantar o atrasar medio día).
+Las estrellas de en medio son las entregas de la semana: se prenden y se unen al entregarlas. Cada semana tiene su propio dibujo.
+Deslizando el dedo se recorre el día; con teclado, las flechas mueven 15 min y Re Pág y Av Pág una hora. No cambia ningún dato.
+
+## Tu año en Punto
+
+Sale en Hoy del 15 de diciembre al 15 de enero y siempre está en Resumen. Se calcula al abrirlo con lo que ya anotaste: no guarda nada, menos
+`ajustes.anioVisto` si lo quitas de Hoy. No enseña dinero, y la imagen para compartir (1080 × 1920) tampoco lleva tu nombre ni tus materias.
+Una entrega cuenta el día en que la marcaste, y el mes más pesado es el que tenía más tareas y exámenes con esa fecha.
 
 ## Anotar en una línea
 
@@ -57,6 +70,9 @@ Solo se anima `transform`, `opacity`, `clip-path` y `filter`. Con «reducir movi
 | Paneles que se reacomodan | al subirlos, bajarlos u ocultarlos | cuál cambió de lugar | 300 ms |
 | Regla de puntos de la calculadora | al mover la meta | qué tan lejos estás | 180–300 ms |
 | Tarea nueva | al guardarla o traerla de Moodle | dónde quedó | 420 ms |
+| El sol sube a su hora | al entrar a Hoy | qué tanto va del día | 900 ms |
+| El cielo cambia de color | al deslizar el dedo, y al soltarlo | la hora que estás viendo | 350–900 ms al regresar |
+| Pantallas de Tu año | al pasar a la siguiente | que avanzas o regresas | 340–900 ms |
 | Puntos de la ficha de una línea | al escribir | qué entendió Punto, qué propone y qué falta | 200–350 ms |
 | La foto sale de su miniatura | al tocarla | cuál abriste | 300 ms |
 | La imagen de la semana se enciende | al abrirla o cambiar de semana | que es otra semana | 480 ms |
@@ -85,9 +101,10 @@ python -m http.server 8077          # en la carpeta del proyecto, en otra termin
 python pruebas/prueba_v2.py         # diseño, errores corregidos, botón de atrás, PIN, respaldo, sin internet
 python pruebas/prueba_v3.py         # deudas, pendientes, buscar, ocultar cantidades, tamaño del texto
 python pruebas/prueba_v4.py         # horario, calificaciones, estudio, presupuesto, fijos, WhatsApp, Calendar, CSV, gestos
-python pruebas/prueba_v5.py http://localhost:8077/ [URL de la v4]   # matriz, transiciones, búsqueda, Resumen, compatibilidad con la v4
+python pruebas/prueba_v5.py http://localhost:8077/ [URL de la v4]   # transiciones, búsqueda, Resumen, compatibilidad con la v4
 python pruebas/prueba_v6.py http://localhost:8077/ [URL de la v5]   # copias, calculadora, límites, Moodle, avisos, paneles, arranque, compatibilidad con la v5
 python pruebas/prueba_v7.py http://localhost:8077/ [URL de la v6]   # una línea, fotos, respaldo con fotos, tu semana, compatibilidad con la v6
+python pruebas/prueba_v8.py http://localhost:8077/ [URL de la v7]   # el cielo, las estrellas de la semana, Tu año, compatibilidad con la v7
 python pruebas/prueba_actualizacion.py   # que una versión nueva sí llegue a la app instalada (con y sin PIN); no necesita servidor
 ```
 

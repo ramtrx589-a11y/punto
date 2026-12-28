@@ -16,7 +16,7 @@
   // (2) si llega mientras la usas, queda una tarjeta fija en Hoy y se aplica sola al salir de la app, si no estás editando;
   // (3) si estaba bloqueada, el aviso sale al quitar el PIN. Tus datos no se tocan: se guardan en cada cambio.
   let regSW = null, hayNueva = null;
-  const editando = () => hojaAbierta || visorAbierto || eligiendoFoto || tFotos.length > 0 || escribiendo() || (typeof enfoqueAbierto !== 'undefined' && enfoqueAbierto);
+  const editando = () => hojaAbierta || visorAbierto || anioAbierto || eligiendoFoto || tFotos.length > 0 || escribiendo() || (typeof enfoqueAbierto !== 'undefined' && enfoqueAbierto);
   const aplicarNueva = () => { if (hayNueva) { try { hayNueva.postMessage('actualizar'); } catch (e) { /* ya se aplicó */ } } };
   function avisarNueva(w) {
     hayNueva = w;
@@ -52,10 +52,10 @@
     $$('[data-empieza]').forEach(el => { el.textContent = fmtMin(aMin(el.dataset.empieza) - m); });
     const k = claveClase() + '|' + hoyIso();
     if (claveVista !== null && k !== claveVista && !hojaAbierta && !enfoqueAbierto && (seccion === 'hoy' || (seccion === 'tareas' && tLista === 'horario'))) refrescar();
-    claveVista = k;
+    claveVista = k; if (cieloHora === null) moverCielo();
     revisarEnfoque();
   }, 20000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && arrancada) { revisarEnfoque(); copiaDiaria(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && arrancada) { if (cieloHora === null) moverCielo(); revisarEnfoque(); copiaDiaria(); } });
   if (desdeLocal) arrancar(); // dibuja ya, sin esperar a IndexedDB
   leerBD().then(v => {
     if (v && typeof v === 'object' && (!desdeLocal || (v.t || 0) > (D.t || 0))) {

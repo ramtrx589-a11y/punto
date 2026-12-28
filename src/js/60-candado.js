@@ -34,7 +34,7 @@
   }
   let bloqueada = false, digitosPin = 0; // dígitos escritos en el candado (para no interrumpir a media clave)
   function bloquear(pedirHuella = true) {
-    if (!D.ajustes.pin) return; bloqueada = true; if (visorAbierto) cerrarVisor(); if (!eligiendoFoto) cerrarHoja(); // si saliste a tomar una foto, lo que escribías te espera debajo del candado
+    if (!D.ajustes.pin) return; bloqueada = true; if (visorAbierto) cerrarVisor(); cerrarAnio(); if (!eligiendoFoto) cerrarHoja(); // si saliste a tomar una foto, lo que escribías te espera debajo del candado
     tecladoPin('Escribe tu PIN', async p => { if (await hashPin(p, D.ajustes.pin.sal) === D.ajustes.pin.hash) { desbloquear(); return true; } return false; }, { huella: !!D.ajustes.huella });
     if (D.ajustes.huella && pedirHuella) usarHuella().then(ok => ok && bloqueada && desbloquear());
   }

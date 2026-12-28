@@ -72,7 +72,7 @@
     d.estudio = d.estudio.filter(e => e && fechaOk(e.fecha) && num(e.min) > 0).map(e => ({ ...e, id: idOk(e.id), min: Math.min(600, num(e.min)), materia: e.materia == null ? null : txt(e.materia, 40) }));
     const pr = d.presupuesto && typeof d.presupuesto === 'object' ? d.presupuesto : {};
     d.presupuesto = { total: num(pr.total) > 0 ? num(pr.total) : null };
-    a.nombre = txt(a.nombre, 30).trim();
+    a.nombre = txt(a.nombre, 30).trim(); if (a.anioVisto !== undefined) a.anioVisto = entero(a.anioVisto, 2000, 2200) ? Number(a.anioVisto) : null; // el resumen del año que quitaste de Hoy
     a.enfoqueMin = entero(a.enfoqueMin, 5, 120) ? Number(a.enfoqueMin) : 25; a.descansoMin = entero(a.descansoMin, 1, 60) ? Number(a.descansoMin) : 5;
     const tm = a.temporizador;
     a.temporizador = tm && num(tm.fin) > 0 && num(tm.min) > 0 ? { fin: num(tm.fin), min: num(tm.min), materia: tm.materia == null ? null : txt(tm.materia, 40), pausa: num(tm.pausa) > 0 ? num(tm.pausa) : null, descanso: tm.descanso === true } : null;

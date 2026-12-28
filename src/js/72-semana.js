@@ -1,5 +1,25 @@
   // ---------- TU SEMANA EN PUNTOS ----------
-  // Una imagen para compartir, dibujada con la misma matriz de Hoy. Solo lleva números: ni nombre, ni materias, ni dinero.
+  // Una imagen para compartir, con el mismo cielo de Hoy. Solo lleva números: ni nombre, ni materias, ni dinero.
+  const DIG = { // dígitos de puntos de 4 × 7, para la racha
+    0: ['.##.', '#..#', '#..#', '#..#', '#..#', '#..#', '.##.'], 1: ['..#.', '.##.', '..#.', '..#.', '..#.', '..#.', '.###'],
+    2: ['.##.', '#..#', '...#', '..#.', '.#..', '#...', '####'], 3: ['###.', '...#', '...#', '.##.', '...#', '...#', '###.'],
+    4: ['#..#', '#..#', '#..#', '####', '...#', '...#', '...#'], 5: ['####', '#...', '###.', '...#', '...#', '#..#', '.##.'],
+    6: ['.##.', '#...', '#...', '###.', '#..#', '#..#', '.##.'], 7: ['####', '...#', '..#.', '..#.', '.#..', '.#..', '.#..'],
+    8: ['.##.', '#..#', '#..#', '.##.', '#..#', '#..#', '.##.'], 9: ['.##.', '#..#', '#..#', '.###', '...#', '...#', '.##.'],
+  };
+  const TINTA = { blanco: '#f4f4f5', tenue: '#a1a4ab', apagado: '#26272c', rojo: '#d71921' };
+  // lo que comparten las dos imágenes (la semana y el año): punto, texto, estrella, cielo y lomas
+  function pincel(lienzo) {
+    const x = lienzo.getContext('2d'), W = lienzo.width, letra = getComputedStyle(document.body).fontFamily;
+    const forma = (d, color, ex, ey, k) => { x.save(); x.translate(ex, ey); x.scale(k, k); x.fillStyle = color; x.fill(new Path2D(d)); x.restore(); };
+    return { x, W, punto: (cx, cy, r, color) => { x.fillStyle = color; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); },
+      texto: (t, px, py, tam, color, lado = 'left', peso = 400) => { x.font = `${peso} ${tam}px ${letra}`; x.fillStyle = color; x.textAlign = lado; x.fillText(t, px, py); return x.measureText(t).width; },
+      estrella: (cx, cy, r, color) => forma(ESTRELLA, color, cx, cy, r),
+      cielo: (alto, arriba, abajo) => { const g = x.createLinearGradient(0, 0, 0, alto); g.addColorStop(0, css3(arriba)); g.addColorStop(.9, css3(abajo)); x.fillStyle = g; x.fillRect(0, 0, W, alto); },
+      // las mismas tres lomas de Hoy, a lo ancho de la imagen; la de enfrente se funde con el negro de abajo
+      lomas: (y, alto, color) => { const kx = W / 400, ky = alto / 74; x.save(); x.translate(0, y); x.scale(kx, ky);
+        [['M0 26C46 2 92 4 142 22S238 46 288 22 366 2 400 14V74H0Z', .5], ['M0 40C52 52 92 26 150 32S250 58 300 44 372 26 400 34V74H0Z', .76], ['M0 62C70 44 128 52 190 60S320 66 400 50V76H0Z', 1]].forEach(([d, k]) => { x.fillStyle = css3(mezcla(color, [0, 0, 0], k)); x.fill(new Path2D(d)); }); x.restore(); } };
+  }
   function datosSemana(atras = 0) {
     const h = hoyD(), lunes = masDias(h, -((h.getDay() + 6) % 7) - 7 * atras), dias = Array.from({ length: 7 }, (_, i) => iso(masDias(lunes, i))), fin = dias[6];
     const suyas = D.tareas.filter(t => t.fecha >= dias[0] && t.fecha <= fin), hechas = suyas.filter(t => t.hecha), min = dias.map(f => D.estudio.filter(e => e.fecha === f).reduce((s, e) => s + e.min, 0));
@@ -9,16 +29,21 @@
   const hayEnSemana = s => s.hechas + s.total > 0;
   const fraseSemana = s => [s.de && `${s.hechas} de ${s.de} ${s.de === 1 ? 'entrega' : 'entregas'}`, s.total && `${fmtMin(s.total)} de estudio`, s.racha >= 2 && `racha de ${s.racha} a tiempo`].filter(Boolean).join(', ') || 'Todavía no hay nada anotado';
   function dibujarSemana(lienzo, s) {
-    const W = 1080, H = 1350, x = lienzo.getContext('2d'), letra = getComputedStyle(document.body).fontFamily, BLANCO = '#f4f4f5', TENUE = '#a1a4ab', APAGADO = '#26272c', ROJO = '#d71921';
-    const punto = (cx, cy, r, color) => { x.fillStyle = color; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); };
-    const texto = (t, px, py, tam, color, lado = 'left', peso = 400) => { x.font = `${peso} ${tam}px ${letra}`; x.fillStyle = color; x.textAlign = lado; x.fillText(t, px, py); return x.measureText(t).width; };
-    x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
-    texto('Mi semana', 90, 112, 54, BLANCO, 'left', 700); texto(s.rango, W - 90, 112, 34, TENUE, 'right');
-    // la matriz: adentro el número de entregas y en el anillo cuánto llevas de la semana; si no hubo entregas, los minutos de estudio
-    const G = 30, X0 = (W - GN * G) / 2, Y0 = 158, conTareas = s.de > 0, on = pixelesTexto(conTareas ? Math.min(99, s.hechas) : Math.min(999, s.total)), avance = conTareas ? s.hechas / s.de : s.dias / 7;
-    const n = ANILLO.length, prendidos = Math.round(avance * n), orden = new Map(ANILLO.map((l, i) => [l, i]));
-    for (const l of LEDS) { const i = orden.get(l), va = l.anillo ? i < prendidos : on.has(`${l.x},${l.y}`), cabeza = l.anillo && prendidos > 0 && i === prendidos - 1;
-      punto(X0 + (l.x + .5) * G, Y0 + (l.y + .5) * G, va ? G * .38 : G * .3, cabeza ? ROJO : va ? BLANCO : APAGADO); }
+    const { x, W, punto, texto, estrella, cielo, lomas } = pincel(lienzo), H = lienzo.height, { blanco: BLANCO, tenue: TENUE, apagado: APAGADO, rojo: ROJO } = TINTA;
+    const conTareas = s.de > 0, avance = conTareas ? s.hechas / s.de : s.dias / 7, [arriba, abajo] = [TONOS.tarde0[0], [104, 42, 62]];
+    x.fillStyle = '#000'; x.fillRect(0, 0, W, H); cielo(930, arriba, abajo);
+    texto('Mi semana', 90, 112, 54, BLANCO, 'left', 700); texto(s.rango, W - 90, 112, 34, '#d3d5da', 'right');
+    // el arco es la semana de entregas: el sol va en lo que llevas. Debajo, la constelación: una estrella por entrega (o por día, si solo estudiaste)
+    const CX = W / 2, CY = 668, R = 430, aRad = g => (g - 90) * Math.PI / 180, g0 = ARCO.lado, sol = -g0 + 2 * g0 * avance;
+    const arco = (a, b, ancho, color) => { x.beginPath(); x.arc(CX, CY, R, aRad(a), aRad(b)); x.lineWidth = ancho; x.lineCap = 'round'; x.strokeStyle = color; x.stroke(); };
+    arco(-g0, g0, 4, 'rgba(255,255,255,.28)'); if (avance > 0) arco(-g0, sol, 13, BLANCO);
+    lomas(812, 122, abajo);
+    const sx = CX + R * Math.cos(aRad(sol)), sy = CY + R * Math.sin(aRad(sol)), brillo = x.createRadialGradient(sx, sy, 20, sx, sy, 92); brillo.addColorStop(0, 'rgba(255,96,72,.55)'); brillo.addColorStop(1, 'rgba(255,96,72,0)');
+    x.fillStyle = brillo; x.fillRect(sx - 92, sy - 92, 184, 184); punto(sx, sy, 34, '#e2232b');
+    const n = conTareas ? Math.min(TOPE_ESTRELLAS, s.de) : 7, on = conTareas ? prendidas(s.hechas, s.de) : s.dias, p = bajoArco(constelacion(n, semillaSemana(s.ini)), { cx: CX, cy: CY, r: R, x0: 270, x1: 810, aire: 80, piso: 480 });
+    if (on > 1) { x.setLineDash([7, 10]); x.lineWidth = 3; x.lineCap = 'butt'; x.strokeStyle = 'rgba(255,255,255,.4)'; x.beginPath(); p.slice(0, on).forEach((q, i) => (i ? x.lineTo(...q) : x.moveTo(...q))); x.stroke(); x.setLineDash([]); }
+    p.forEach(([a, b], i) => (i < on ? estrella(a, b, 24, '#fff') : punto(a, b, 6, 'rgba(255,255,255,.45)')));
+    texto(String(conTareas ? s.hechas : s.total), W / 2, 782, 300, '#fff', 'center', 800);
     texto(conTareas ? `de ${s.de} ${s.de === 1 ? 'entrega' : 'entregas'}` : 'minutos de estudio', W / 2, 978, 46, BLANCO, 'center', 600);
     texto(conTareas ? (s.aTiempo === s.hechas && s.hechas ? 'todas a tiempo' : `${s.aTiempo} a tiempo`) : `en ${s.dias} ${s.dias === 1 ? 'día' : 'días'}`, W / 2, 1026, 34, TENUE, 'center');
     for (let i = 0; i < 31; i++) punto(90 + i * 30, 1070, 3, APAGADO); // la raya, también de puntos
@@ -26,7 +51,7 @@
     const max = Math.max(...s.min), paso = max <= 75 ? 15 : max <= 150 ? 30 : 60, C = 58;
     texto('Estudio', 90, 1128, 32, TENUE); texto(fmtMin(s.total), 90 + 6 * C + 20, 1128, 32, BLANCO, 'right', 600);
     s.min.forEach((m, d) => { const llenos = Math.min(5, Math.ceil(m / paso)); for (let k = 0; k < 5; k++) punto(100 + d * C, 1260 - k * 25, k < llenos ? 9.5 : 7.5, k < llenos ? BLANCO : APAGADO); texto('LMMJVSD'[d], 100 + d * C, 1302, 24, TENUE, 'center'); });
-    // racha, con los mismos dígitos de la matriz
+    // racha, con dígitos de puntos
     const conRacha = s.racha >= 1, num = [...String(Math.min(999, conRacha ? s.racha : s.dias))], P = 19, x1 = 640;
     texto(conRacha ? 'Racha' : 'Días con estudio', x1, 1128, 32, TENUE);
     num.forEach((ch, i) => DIG[ch].forEach((fila, fy) => [...fila].forEach((c, fx) => punto(x1 + 9 + (i * 5 + fx) * P, 1158 + fy * P, c === '#' ? 7.6 : 3, c === '#' ? BLANCO : APAGADO))));
@@ -44,7 +69,7 @@
         const s = atras ? pasada : esta; dibujarSemana(lienzo, s); lienzo.setAttribute('aria-label', `Tu semana del ${s.rango}: ${fraseSemana(s)}.`);
         $('#sem-ok', c).disabled = !hayEnSemana(s); $('#sem-nota', c).textContent = hayEnSemana(s) ? 'Solo lleva números: ni tu nombre, ni tus materias, ni tu dinero.' : 'Cuando entregues algo o estudies un rato, aquí sale tu imagen.';
         imagen = new Promise(ok => lienzo.toBlob(ok, 'image/png')); // se prepara desde ahora: "Compartir" tiene que responder al toque
-        if (!menosMov) lienzo.animate([{ clipPath: 'circle(8% at 50% 40%)' }, { clipPath: 'circle(82% at 50% 40%)' }], { duration: 480, easing: 'cubic-bezier(.2,.9,.2,1)' }); // se enciende desde el centro, como la de Hoy
+        if (!menosMov) lienzo.animate([{ clipPath: 'circle(8% at 50% 38%)' }, { clipPath: 'circle(82% at 50% 40%)' }], { duration: 480, easing: 'cubic-bezier(.2,.9,.2,1)' }); // se abre desde el centro
       };
       pastillas($('#sem-cual', c), v => { atras = Number(v); pintar(); }); pintar();
       $('#sem-ok', c).onclick = async e => {

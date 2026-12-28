@@ -290,7 +290,7 @@ async def ida_y_vuelta(b):
 async def arranque(b):
     ESPIA = """(() => { const o = new MutationObserver(() => { const w = document.querySelector('#vista .widgets'); if (!w || window.__p) return; const v = document.querySelector('#vista');
       window.__p = { tarjetas: v.querySelectorAll('.tarjeta').length, numeros: [...v.querySelectorAll('.widget .dot')].map(x => x.textContent) };
-      requestAnimationFrame(() => { window.__p.opacidad = [v, w, v.querySelector('.gm-leds .on'), v.querySelector('.widget')].map(x => getComputedStyle(x).opacity); window.__p.animaciones = document.getAnimations().length; }); }); o.observe(document, { childList: true, subtree: true }); })()"""
+      requestAnimationFrame(() => { window.__p.opacidad = [v, w, v.querySelector('.sol'), v.querySelector('.widget')].map(x => getComputedStyle(x).opacity); window.__p.animaciones = document.getAnimations().length; }); }); o.observe(document, { childList: true, subtree: true }); })()"""
     ctx = await b.new_context(viewport={'width': 412, 'height': 900}, locale='es-MX', timezone_id='America/Mexico_City', is_mobile=True, has_touch=True)
     await ctx.add_init_script("if (!localStorage.getItem('punto-datos')) localStorage.setItem('punto-datos', " + json.dumps(DEMO) + ")"); await ctx.add_init_script(ESPIA)
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); await pg.clock.set_fixed_time(f'{DIA}T13:30:00-06:00'); await pg.goto(U); await pg.wait_for_timeout(1300)
@@ -308,7 +308,7 @@ async def arranque(b):
     ctx = await b.new_context(viewport={'width': 412, 'height': 900}, locale='es-MX'); pg = await ctx.new_page(); await pg.goto(U); await pg.wait_for_function('navigator.serviceWorker.controller !== null', timeout=15000); await pg.wait_for_timeout(500); await pg.goto(U)
     r = await pg.evaluate("(() => { const n = performance.getEntriesByType('navigation')[0]; return [n.workerFinalSourceType || n.workerFinalRouterSource || '', 'workerFinalSourceType' in n || 'workerFinalRouterSource' in n, n.transferSize]; })()")
     ok('arranque: Chrome lee la página guardada sin despertar el modo sin internet', r[0] == 'cache' or not r[1], str(r)); await ctx.set_offline(True)
-    await pg.goto(U); await pg.wait_for_timeout(700); a = await pg.locator('#matriz').count(); await pg.goto(U + '?nuevo=salida'); await pg.wait_for_timeout(1000); ok('arranque: sin internet abre, y los atajos también', a == 1 and await pg.locator('#hoja.abierta').count() == 1); await ctx.close()
+    await pg.goto(U); await pg.wait_for_timeout(700); a = await pg.locator('#cielo').count(); await pg.goto(U + '?nuevo=salida'); await pg.wait_for_timeout(1000); ok('arranque: sin internet abre, y los atajos también', a == 1 and await pg.locator('#hoja.abierta').count() == 1); await ctx.close()
 
 # publica una versión nueva en un servidor aparte y abre la app como en el celular: la primera vez la baja, la segunda ya debe ser la nueva
 async def actualizar(b):
