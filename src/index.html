@@ -14,7 +14,11 @@
 <body>
   <svg class="arte" width="0" height="0" aria-hidden="true"><defs>
     <image id="a-luna" href="fuentes/luna.webp" x="-1" y="-1" width="2" height="2"/>
-    <image id="a-sol" href="fuentes/sol.webp" x="-1.667" y="-1.667" width="3.334" height="3.334"/>
+    <radialGradient id="g-rayo" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="2.2"><stop offset=".34" stop-color="#fff" stop-opacity=".85"/><stop offset=".6" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="g-estela" gradientUnits="userSpaceOnUse" x1="0" y1="-1" x2="-.94" y2="-.45"><stop offset=".06" stop-color="#fff" stop-opacity=".8"/><stop offset=".45" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <g id="a-sol"><g fill="url(#g-rayo)"><path d="M-0.055 0 0-2.25 0.055 0z" transform="rotate(0)"/><path d="M-0.055 0 0-2.25 0.055 0z" transform="rotate(90)"/><path d="M-0.055 0 0-2.25 0.055 0z" transform="rotate(180)"/><path d="M-0.055 0 0-2.25 0.055 0z" transform="rotate(270)"/><path d="M-0.05 0 0-1.85 0.05 0z" transform="rotate(45)"/><path d="M-0.05 0 0-1.85 0.05 0z" transform="rotate(135)"/><path d="M-0.05 0 0-1.85 0.05 0z" transform="rotate(225)"/><path d="M-0.05 0 0-1.85 0.05 0z" transform="rotate(315)"/><path d="M-0.04 0 0-1.4 0.04 0z" transform="rotate(22)"/><path d="M-0.04 0 0-1.45 0.04 0z" transform="rotate(68)"/><path d="M-0.04 0 0-1.4 0.04 0z" transform="rotate(112)"/><path d="M-0.04 0 0-1.45 0.04 0z" transform="rotate(158)"/><path d="M-0.04 0 0-1.4 0.04 0z" transform="rotate(202)"/><path d="M-0.04 0 0-1.45 0.04 0z" transform="rotate(248)"/><path d="M-0.04 0 0-1.4 0.04 0z" transform="rotate(292)"/><path d="M-0.04 0 0-1.45 0.04 0z" transform="rotate(338)"/></g><circle r=".82" fill="currentColor"/></g>
+    <circle id="a-eclipse" r=".97" stroke="#fff" stroke-width=".022"/>
+    <image id="a-tierra" href="fuentes/tierra-lejos.webp" x="-1" y="-1" width="2" height="2"/>
     <image id="a-anillos" href="fuentes/gigante.webp" x="-2.5" y="-1.625" width="5" height="3.25"/>
     <image id="a-mundos" href="fuentes/mundos.webp" width="6" height="2"/>
     <pattern id="a-m0" width="1" height="1" viewBox="0 0 2 2"><use href="#a-mundos"/></pattern><pattern id="a-m1" width="1" height="1" viewBox="0 0 2 2"><use href="#a-mundos" x="-2"/></pattern><pattern id="a-m2" width="1" height="1" viewBox="0 0 2 2"><use href="#a-mundos" x="-4"/></pattern>

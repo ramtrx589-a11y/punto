@@ -6,7 +6,7 @@ import { transform } from 'esbuild';
 
 const leer = f => readFileSync(new URL(f, import.meta.url), 'utf8');
 // la letra de puntos y el arte propio (fuentes/arte.html) van adentro, para que abran sin internet
-const TIPO = { woff2: 'font/woff2', webp: 'image/webp' }, adentro = s => s.replace(/fuentes\/[\w-]+\.(woff2|webp)/g, (f, ext) => `data:${TIPO[ext]};base64,${readFileSync(new URL(f, import.meta.url)).toString('base64')}`);
+const TIPO = { woff2: 'font/woff2', webp: 'image/webp', svg: 'image/svg+xml' }, adentro = s => s.replace(/fuentes\/[\w-]+\.(woff2|webp|svg)/g, (f, ext) => `data:${TIPO[ext]};base64,${readFileSync(new URL(f, import.meta.url)).toString('base64')}`);
 const css = (await transform(adentro(leer('src/app.css')), { loader: 'css', minify: true })).code.trim();
 // el código vive en src/js/ dividido por tema; aquí se junta en orden dentro de una sola función (comparten variables)
 const partes = readdirSync(new URL('src/js/', import.meta.url)).filter(f => f.endsWith('.js')).sort();

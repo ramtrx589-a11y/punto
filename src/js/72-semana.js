@@ -8,7 +8,7 @@
     8: ['.##.', '#..#', '#..#', '.##.', '#..#', '#..#', '.##.'], 9: ['.##.', '#..#', '#..#', '.###', '...#', '...#', '.##.'],
   };
   const TINTA = { blanco: '#f4f4f5', tenue: '#a1a4ab', apagado: '#26272c', rojo: '#e2232b' };
-  // la superficie del planeta para las imágenes: es la misma de la app, y se prepara en un rato libre
+  // la Tierra para las imágenes: es la foto fija de la app, y se prepara en un rato libre
   let imSuelo = null;
   function prepararSuelo() { if (imSuelo) return; const e = document.createElement('i'); e.className = 'suelo'; e.hidden = true; document.body.append(e); const u = getComputedStyle(e).backgroundImage.match(/data:[^"')]+/); e.remove(); if (u) { imSuelo = new Image(); imSuelo.src = u[0]; } }
   // lo que comparten las dos imágenes (la semana y el año): punto, texto, estrella, cielo y horizonte
@@ -19,12 +19,10 @@
       texto: (t, px, py, tam, color, lado = 'left', peso = 400) => { x.font = `${peso} ${tam}px ${letra}`; x.fillStyle = color; x.textAlign = lado; x.fillText(t, px, py); return x.measureText(t).width; },
       estrella: (cx, cy, r, color) => forma(ESTRELLA, color, cx, cy, r),
       cielo: (alto, arriba, abajo) => { const g = x.createLinearGradient(0, 0, 0, alto); g.addColorStop(0, css3(arriba)); g.addColorStop(.9, css3(abajo)); x.fillStyle = g; x.fillRect(0, 0, W, alto); },
-      // la orilla del planeta, igual que en Hoy; abajo todo es negro
-      horizonte: (y, alto) => { const orilla = () => { x.beginPath(); x.moveTo(0, y + alto * .56); x.quadraticCurveTo(W / 2, y + alto * .16, W, y + alto * .56); }; orilla(); x.lineTo(W, y + alto + 20); x.lineTo(0, y + alto + 20); x.fillStyle = '#000'; x.fill(); orilla(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.4)'; x.stroke();
-        if (!imSuelo || !imSuelo.complete || !imSuelo.naturalWidth) return; // si todavía no está lista, queda la pura orilla
-        const w = Math.round(W * 1.25), h = Math.round(w * .3), c = Object.assign(document.createElement('canvas'), { width: w, height: h }), q = c.getContext('2d'), luz = q.createRadialGradient(w / 2, 0, 0, w / 2, 0, w * .56), pie = q.createLinearGradient(0, h * .2, 0, h * .7);
-        q.drawImage(imSuelo, 0, 0, w, h); luz.addColorStop(0, '#fff'); luz.addColorStop(1, '#222'); pie.addColorStop(0, 'rgba(0,0,0,0)'); pie.addColorStop(1, '#000'); q.globalCompositeOperation = 'multiply'; q.fillStyle = luz; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'destination-in'; q.drawImage(imSuelo, 0, 0, w, h); q.globalCompositeOperation = 'source-atop'; q.fillStyle = pie; q.fillRect(0, 0, w, h);
-        x.fillStyle = '#000'; x.fillRect(0, y + alto * .9, W, h); x.drawImage(c, (W - w) / 2, y + alto * .34); } };
+      // la Tierra, igual que en Hoy, y abajo todo es negro para que los números se lean
+      horizonte: (y, alto) => { const top = y + alto * .16, orilla = () => { x.beginPath(); x.ellipse(W / 2, top + W * .33, W * .9, W * .33, 0, Math.PI * 1.05, Math.PI * 1.95); }; orilla(); x.lineTo(W, y + alto + W * .4); x.lineTo(0, y + alto + W * .4); x.fillStyle = '#000'; x.fill();
+        if (!imSuelo || !imSuelo.complete || !imSuelo.naturalWidth) { orilla(); x.lineWidth = 3; x.strokeStyle = 'rgba(120,180,255,.6)'; x.stroke(); return; } // si todavía no está lista, queda la pura orilla
+        x.drawImage(imSuelo, 0, top - W * .1, W, W * .4); const g = x.createLinearGradient(0, top + W * .035, 0, top + W * .15); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.75, 'rgba(0,0,0,.84)'); g.addColorStop(1, 'rgba(0,0,0,.93)'); x.fillStyle = g; x.fillRect(0, top + W * .035, W, W * .4); } };
   }
   function datosSemana(atras = 0) {
     const h = hoyD(), lunes = masDias(h, -((h.getDay() + 6) % 7) - 7 * atras), dias = Array.from({ length: 7 }, (_, i) => iso(masDias(lunes, i))), fin = dias[6];
@@ -44,8 +42,8 @@
     const arco = (a, b, ancho, color) => { x.beginPath(); x.arc(CX, CY, R, aRad(a), aRad(b)); x.lineWidth = ancho; x.lineCap = 'round'; x.strokeStyle = color; x.stroke(); };
     arco(-g0, g0, 4, 'rgba(255,255,255,.28)'); if (avance > 0) arco(-g0, sol, 13, BLANCO);
     horizonte(812, 122);
-    const sx = CX + R * Math.cos(aRad(sol)), sy = CY + R * Math.sin(aRad(sol)), brillo = x.createRadialGradient(sx, sy, 20, sx, sy, 92); brillo.addColorStop(0, 'rgba(226,35,43,.45)'); brillo.addColorStop(1, 'rgba(226,35,43,0)');
-    x.fillStyle = brillo; x.fillRect(sx - 92, sy - 92, 184, 184); punto(sx, sy, 34, '#e2232b');
+    const sx = CX + R * Math.cos(aRad(sol)), sy = CY + R * Math.sin(aRad(sol)), brillo = x.createRadialGradient(sx, sy, 24, sx, sy, 130); brillo.addColorStop(0, 'rgba(255,240,214,.6)'); brillo.addColorStop(.3, 'rgba(255,240,214,.2)'); brillo.addColorStop(1, 'rgba(255,240,214,0)');
+    x.fillStyle = brillo; x.fillRect(sx - 130, sy - 130, 260, 260); punto(sx, sy, 34, '#fff');
     const n = conTareas ? Math.min(TOPE_ESTRELLAS, s.de) : 7, on = conTareas ? prendidas(s.hechas, s.de) : s.dias, p = bajoArco(constelacion(n, semillaSemana(s.ini)), { cx: CX, cy: CY, r: R, x0: 270, x1: 810, aire: 80, piso: 480 });
     if (on > 1) { x.setLineDash([7, 10]); x.lineWidth = 3; x.lineCap = 'butt'; x.strokeStyle = 'rgba(255,255,255,.4)'; x.beginPath(); p.slice(0, on).forEach((q, i) => (i ? x.lineTo(...q) : x.moveTo(...q))); x.stroke(); x.setLineDash([]); }
     p.forEach(([a, b], i) => (i < on ? estrella(a, b, 24, '#fff') : punto(a, b, 6, 'rgba(255,255,255,.45)')));

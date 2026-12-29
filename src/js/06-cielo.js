@@ -18,14 +18,16 @@
     const i = k.findIndex(x => x[0] > m), [a, b] = [k[i - 1], k[i]], t = (m - a[0]) / (b[0] - a[0]);
     return [0, 1].map(n => mezcla(TONOS[a[1]][n], TONOS[b[1]][n], t));
   }
-  // versión 11: el espacio es negro. De la hora solo queda cuánta luz hay en el horizonte; el color se guarda para el punto rojo
+  // el espacio es negro. El color solo está en el planeta: azul en la orilla y naranja cuando el sol sale o se mete
   const gris = ([r, g, b], k) => { const v = (.3 * r + .59 * g + .11 * b) * k; return [v * .97, v * .98, v * 1.07].map(Math.round); };
   const cieloNegro = (m, h) => { const [a, b] = colorCielo(m, h); return [gris(a, .12), gris(b, .36)]; };
-  // la luz de atrás del horizonte: blanca de día, roja cuando el sol sale o se mete y casi nada de noche
-  const resplandor = (m, h) => { const cerca = Math.min(Math.abs(m - h.ini), Math.abs(m - h.fin)) / 80, k = Math.max(0, 1 - cerca), dia = m > h.ini && m < h.fin ? Math.min(1, cerca) : 0; return `${mezcla([255, 255, 255], [255, 66, 72], k).join(' ')} / ${(.07 + .09 * dia + .2 * k).toFixed(3)}`; };
+  // la luz de atrás del horizonte: azul de día, naranja cuando el sol sale o se mete y casi nada de noche
+  const resplandor = (m, h) => { const cerca = Math.min(Math.abs(m - h.ini), Math.abs(m - h.fin)) / 80, k = Math.max(0, 1 - cerca), dia = m > h.ini && m < h.fin ? Math.min(1, cerca) : 0; return `${mezcla([70, 130, 255], [255, 138, 66], k).join(' ')} / ${(.06 + .06 * dia + .16 * k).toFixed(3)}`; };
   const css3 = c => `rgb(${c.join(',')})`;
-  // la luz que cae sobre la superficie del planeta: blanca de día, roja cuando el sol sale o se mete, y la de la luna de noche
-  const luzSuelo = (m, h) => { const cerca = Math.min(Math.abs(m - h.ini), Math.abs(m - h.fin)) / 95, k = Math.max(0, 1 - cerca), dia = m > h.ini && m < h.fin; return mezcla(dia ? [255, 255, 255] : [138, 140, 148], [255, 74, 70], Math.min(1, k * 1.25)).join(' '); };
+  // el sol es blanco; cerca del horizonte se pone tibio, él y su resplandor
+  const tibieza = (m, h) => { const k = Math.max(0, 1 - Math.min(Math.abs(m - h.ini), Math.abs(m - h.fin)) / 95); return { '--disco': css3(mezcla([255, 255, 255], [255, 222, 184], k)), '--aura': mezcla([255, 240, 214], [255, 158, 82], k).join(' ') }; };
+  // la luz que cae sobre la superficie de la luna: blanca de día, tibia cuando el sol sale o se mete, y casi nada de noche
+  const luzSuelo = (m, h) => { const cerca = Math.min(Math.abs(m - h.ini), Math.abs(m - h.fin)) / 95, k = Math.max(0, 1 - cerca), dia = m > h.ini && m < h.fin; return mezcla(dia ? [255, 255, 255] : [138, 140, 148], [255, 178, 120], Math.min(1, k * 1.25)).join(' '); };
 
   // fase de la luna: días desde una luna nueva conocida (6 ene 2000, 18:14 UTC) entre lo que dura una vuelta
   const faseLuna = (d = new Date()) => { const v = (d - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 / 29.530588853; return v - Math.floor(v); };
@@ -76,18 +78,18 @@
   // todo lo que cambia con la hora; se usa al dibujar y al mover
   function estadoCielo(m) {
     const clases = clasesDel(diaSemana()), h = horasSol(clases), [arriba, abajo] = cieloNegro(m, h), dia = m >= h.ini && m <= h.fin, q = queHay(m, clases), falta = dia ? 0 : Math.min(1, Math.min(Math.abs(m - h.fin), Math.abs(h.ini - m)) / 70);
-    return { h, clases, dia, q, vars: { '--ca': css3(arriba), '--cb': css3(abajo), '--halo': resplandor(m, h), '--luz': luzSuelo(m, h), '--sol': `${gradosSol(m, h).toFixed(2)}deg`, '--luna': `${gradosLuna(m, h).toFixed(2)}deg`, '--noche': falta.toFixed(2) },
+    return { h, clases, dia, q, luz: luzTierra(m, h), vars: { ...tibieza(m, h), '--ca': css3(arriba), '--cb': css3(abajo), '--halo': resplandor(m, h), '--luz': luzSuelo(m, h), '--sol': `${gradosSol(m, h).toFixed(2)}deg`, '--cola': Math.max(0, Math.min(1, ((dia ? gradosSol(m, h) : gradosLuna(m, h)) + ARCO.lado) / 26)).toFixed(2), '--luna': `${gradosLuna(m, h).toFixed(2)}deg`, '--noche': falta.toFixed(2) },
       dice: `${horaTxt(m)}. ${q.t}${q.s ? `, ${q.s}` : ''}` };
   }
   const CIELO_VISTO = 'punto-cielo-visto'; let cieloVisto = false; try { cieloVisto = !!localStorage.getItem(CIELO_VISTO); } catch (e) { /* sin almacenamiento */ }
-  // la superficie del planeta: siempre está; lo que se mueve es la luz, que le llega de donde está el sol (o la luna)
-  const HORIZONTE = '<i class="suelo lomas" aria-hidden="true"></i>';
+  // la Tierra: aquí va la foto fija y encima el lienzo que gira (12-tierra.js). Los lugares que se construyen están en la luna.
+  const HORIZONTE = '<i class="suelo lomas" aria-hidden="true"></i>', SUELO_LUNA = '<i class="suelo lunar lomas" aria-hidden="true"></i>';
   function cieloHoy() {
     cieloHora = null; clearTimeout(tCielo);
     const m = minutosAhora(), e = estadoCielo(m), s = entregasSemana(), p = g => enArco(g).map(v => v.toFixed(1)).join(' ');
     const tramo = c => { const a = aMin(c.ini), b = aMin(c.fin), ga = gradosSol(a, e.h), gb = gradosSol(b, e.h), aire = Math.min(1.3, (gb - ga) / 4); return `<path class="ar-c ${b <= m ? 'paso' : a <= m ? 'va' : ''}" data-ini="${a}" data-fin="${b}" d="M${p(ga + aire)}A190 190 0 0 1 ${p(gb - aire)}"/>`; };
     return `<div class="cielo ${e.dia ? '' : 'es-noche'}" id="cielo" role="slider" tabindex="0" aria-label="Recorrer tu día" aria-valuemin="0" aria-valuemax="1439" aria-valuenow="${Math.floor(m)}" aria-valuetext="${esc(e.dice)}" style="${Object.entries(e.vars).map(x => x.join(':')).join(';')}">
-        <i class="cielo-estrellas" aria-hidden="true"></i>
+        <i class="cielo-estrellas" aria-hidden="true"></i><i class="fugaz" aria-hidden="true"></i>
         <div class="cielo-arco" aria-hidden="true">
           <svg viewBox="0 0 400 250"><path class="ar" d="M${p(-ARCO.lado)}A190 190 0 0 1 ${p(ARCO.lado)}"/>${e.clases.map(tramo).join('')}${svgConstelacion(s)}</svg>
           ${astros()}
@@ -104,7 +106,7 @@
   // mueve el cielo a una hora sin volver a dibujarlo
   function moverCielo(m = minutosAhora(), leer = false) {
     const c = $('#cielo'); if (!c) return; const e = estadoCielo(m);
-    for (const k in e.vars) c.style.setProperty(k, e.vars[k]);
+    for (const k in e.vars) if (c.style.getPropertyValue(k) !== e.vars[k]) c.style.setProperty(k, e.vars[k]); alumbrar('app', { ...e.luz, extra: (m - minutosAhora()) * .06 }); if (cieloHora !== null) moverTierra();
     c.classList.toggle('es-noche', !e.dia); pintarFranja(); c.setAttribute('aria-valuenow', Math.floor(m)); c.setAttribute('aria-valuetext', e.dice);
     if (leer) { $('.cielo-lee b', c).textContent = horaTxt(m); $('.cielo-lee span', c).textContent = e.q.t + (e.q.s ? ` · ${e.q.s}` : ''); }
     else $$('.ar-c', c).forEach(x => { x.classList.toggle('paso', x.dataset.fin <= m); x.classList.toggle('va', x.dataset.ini <= m && m < x.dataset.fin); });

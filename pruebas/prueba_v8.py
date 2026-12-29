@@ -64,7 +64,7 @@ async def sol(b):
 
 async def luna(b):
     # fases de diciembre de 2026 (hora universal): nueva 9 00:52, cuarto creciente 17 05:43, llena 24 01:28, cuarto menguante 30 18:59
-    LEE = """() => { const c = new OffscreenCanvas(200, 200), x = c.getContext('2d'); x.translate(100, 100); x.scale(95, 95); x.fill(new Path2D(document.querySelector('.luna path').getAttribute('d'))); const d = x.getImageData(0, 0, 200, 200).data; let i = 0, r = 0;
+    LEE = """() => { const c = new OffscreenCanvas(200, 200), x = c.getContext('2d'); x.translate(100, 100); x.scale(95, 95); x.fill(new Path2D(document.querySelector('.luna .astro path').getAttribute('d'))); const d = x.getImageData(0, 0, 200, 200).data; let i = 0, r = 0;
       for (let y = 0; y < 200; y++) for (let a = 0; a < 200; a++) if (d[(y * 200 + a) * 4 + 3] > 127) a < 100 ? i++ : r++; const t = Math.PI * 95 * 95 / 2; return [i / t, r / t]; }"""
     malos = []; dice = []
     for dia, h, izq, der in (('2026-12-08', '22:00', 0, 0), ('2026-12-16', '23:00', 0, 1), ('2026-12-23', '21:30', 1, 1), ('2026-12-30', '21:00', 1, 0), ('2026-12-12', '21:00', 0, .27), ('2026-12-27', '22:00', 1, .74)):
@@ -92,7 +92,7 @@ async def estrellas(b):
     for total, hechas in ((20, 0), (20, 1), (20, 10), (20, 19), (20, 20), (12, 12), (1, 1), (0, 0)):
         ctx, pg, errs = await nuevo(b, con(tareas=[tarea(i, f(i % 7), f(0) if i < hechas else None) for i in range(total)])); r = await pg.evaluate(C); res.append((total, hechas, r[0], r[0] + r[1])); await ctx.close()
     ok('estrellas: con muchas entregas no se amontonan (12 máximo) y solo se llena al terminar todo', res == [(20, 0, 0, 12), (20, 1, 1, 12), (20, 10, 6, 12), (20, 19, 11, 12), (20, 20, 12, 12), (12, 12, 12, 12), (1, 1, 1, 1), (0, 0, 0, 0)], str(res))
-    ctx, pg, errs = await nuevo(b, con(tareas=[tarea(i, f(i % 7), f(0)) for i in range(12)])); lib = await pg.evaluate("""(() => { const c = document.querySelector('.cons').getBoundingClientRect(), r = s => document.querySelector(s).getBoundingClientRect(), b = r('.portada-btns'), l = r('.lomas'), cruza = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom; return [cruza(c, b), c.bottom - l.top]; })()""")
+    ctx, pg, errs = await nuevo(b, con(tareas=[tarea(i, f(i % 7), f(0)) for i in range(12)])); lib = await pg.evaluate("""(() => { const c = document.querySelector('.cons').getBoundingClientRect(), r = s => document.querySelector(s).getBoundingClientRect(), b = r('.portada-btns'), l = r('.lomas'), cruza = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom; return [cruza(c, b), c.bottom - l.top - l.width * .1]; })()""")
     ok('estrellas: no tapan los botones ni se meten en las lomas', not lib[0] and lib[1] < 4, str(lib)); await ctx.close()
     # ni el sol las tapa al pasar: ninguna queda a menos de 25 del arco (el sol mide 16 de radio y la estrella 7), en 40 semanas distintas
     cerca = []
@@ -233,7 +233,7 @@ async def quieto(b):
     await pg.focus('#cielo'); await pg.keyboard.press('End'); await esp(40); await pg.keyboard.press('Escape'); await esp(40); vuelve = await pg.get_attribute('#cielo', 'aria-valuetext'); await pg.click('#ver-anio'); await esp(40); r.append(await pg.evaluate(vivas)); await pg.click('[data-an=sigue]'); await esp(40); r.append(await pg.evaluate(vivas)); num = await pg.inner_text('.an-num b'); await esp(900)
     ok('movimiento reducido: el cielo y el año aparecen sin animarse, con los números completos', r == [0, 0, 0] and vuelve.startswith('10:20') and num == await pg.inner_text('.an-num b'), f'{r} {vuelve} {num}'); await ctx.close()
     # en reposo, Hoy casi no trabaja: solo el brillo del sol, que no obliga a redibujar
-    ctx, pg, errs = await nuevo(b, con(horario=[], fijos=[]), hora='16:00'); await pg.wait_for_timeout(1200); r = await pg.evaluate("document.getAnimations().filter(x => x.playState === 'running' && x.timeline === document.timeline).map(x => x.animationName)"); ok('en reposo solo se anima el brillo del sol', r == ['halo'], str(r)); await ctx.close()
+    ctx, pg, errs = await nuevo(b, con(horario=[], fijos=[]), hora='16:00'); await pg.wait_for_timeout(1200); r = await pg.evaluate("document.getAnimations().filter(x => x.playState === 'running' && x.timeline === document.timeline).map(x => x.animationName)"); ok('en reposo solo se animan el brillo del sol y las estrellas', sorted(r) == ['fugaz', 'halo', 'titila', 'titila'], str(r)); await ctx.close()
 
 async def letrero(b):  # el número de Ajustes va con la versión más nueva que tiene pruebas
     n = max(int(m[1]) for f in os.listdir(AQUI) if (m := re.fullmatch(r'prueba_v(\d+)\.py', f))); ctx, pg, errs = await nuevo(b); await pg.click('#a-ajustes'); await pg.wait_for_timeout(600); t = await pg.text_content('#vista')

@@ -28,7 +28,7 @@
           <span class="dot w-num" data-cuenta="${pend.length}" data-clave="w-pend">${pend.length}</span>
           <small>${pend.length ? `${pend.length === 1 ? 'pendiente' : 'pendientes'} · la más cercana <b>${cuando(pend[0].fecha)}</b>` : 'Todo entregado'}</small>
         </button>` },
-      cumple: { medio: true, html: a => `<button class="widget w-cumple ${a}" data-va="gente">${ventanaGlobo(hoyC.length ? 0 : sig ? sig.dias : null)}
+      cumple: { medio: true, html: a => `<button class="widget w-cumple ${a}" data-va="gente">${ventanaLuna(hoyC.length ? 0 : sig ? sig.dias : null)}
           <span class="w-et">Cumpleaños</span>
           ${hoyC.length ? `<span class="dot w-num rojo">HOY</span><small>cumple <b>${esc(hoyC[0].p.nombre)}</b></small>`
             : sig ? `<span class="dot w-num" data-cuenta="${sig.dias}" data-clave="w-cumple">${sig.dias}</span><small>${sig.dias === 1 ? 'día' : 'días'} para el de <b>${esc(sig.p.nombre)}</b></small>`

@@ -22,6 +22,7 @@ def publicar(marca=None, html=None, sw=None):
     if sw is not None: open(os.path.join(SITIO, 'sw.js'), 'w', encoding='utf-8').write(sw)
     if marca:
         h = open(os.path.join(SITIO, 'index.html'), encoding='utf-8').read().replace('<title>Punto</title>', f'<title>Punto</title><meta name="marca" content="{marca}">', 1)
+        for v in set(re.findall('"([0-9a-f]{7})"', h)): h = h.replace(v, 'bbbbbbb')  # el número de versión también cambia, como en una publicación de verdad
         open(os.path.join(SITIO, 'index.html'), 'w', encoding='utf-8').write(h)
         s = open(os.path.join(SITIO, 'sw.js'), encoding='utf-8').read()
         s = re.sub(r"const VERSION = 'punto-[^']+'", f"const VERSION = 'punto-{marca}'", s)

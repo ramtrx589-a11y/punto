@@ -1,4 +1,4 @@
-/* Punto — negro, blanco y un solo rojo, con números en matriz de puntos. Versión 11: el espacio, en su versión mínima.
+/* Punto — negro, blanco y un solo rojo, con números en matriz de puntos. Versión 12: la Tierra vista desde la órbita. El color vive nada más en el planeta y en su luz; la interfaz sigue en negro y blanco.
    El rojo marca nada más hoy, lo que sigue o lo urgente. Si algo nuevo necesita destacar, que sea por tamaño o por espacio, no por color.
    Versión 5: capas finas con filo de luz, barra flotante, transiciones entre secciones y Resumen. Versión 8: el cielo de Hoy y Tu año. */
 @font-face { font-family: "Doto"; src: url("fuentes/doto-punto.woff2") format("woff2"); font-weight: 900; font-display: swap; }
@@ -123,8 +123,10 @@ textarea.campo { resize: none; min-height: 84px; }
 }
 .widget:active { transform: scale(.97); border-color: rgba(255, 255, 255, .3); transition-duration: .15s; }
 .w-lugar { position: absolute; z-index: -1; top: 14px; right: 14px; overflow: visible; }
-.o-tareas { width: min(110px, 60%); right: 8px; } .o-pulso { width: min(96px, 43%); top: 16px; } .o-meta { width: 70px; top: 13px; }
-.o-planeta { width: 142px; top: 8px; right: -46px; }
+.o-tareas { width: min(110px, 60%); right: 8px; } .o-pulso { width: min(96px, 43%); top: 16px; } .o-meta { width: 76px; top: 10px; }
+.ecl { fill: #000; stroke: rgba(255, 255, 255, .2); stroke-width: .03; } .cor { fill: none; stroke: #fff; stroke-width: .05; stroke-linecap: round; } .cor.ancha { stroke: rgba(255, 236, 204, .22); stroke-width: .24; }
+.o-luna { width: 68px; top: 13px; right: 9px; }
+@media (max-width: 390px) { .o-luna { width: 44px; top: 13px; right: 9px; } .o-meta { width: 52px; } }
 .o-mar { left: 0; right: 0; top: auto; bottom: 0; width: 100%; }
 .widget.ancho { grid-column: 1 / -1; min-height: 0; }
 .w-et { font-size: 15px; color: var(--tenue); }
@@ -382,9 +384,12 @@ html[data-letra="grande"] body { zoom: 1.12; }
 /* clase en curso y reloj de estudio en Hoy */
 .portada-clase { grid-column: 1 / -1; justify-self: start; max-width: 100%; margin-top: 14px; padding: 9px 16px 9px 14px; border: 1.5px solid var(--linea); border-radius: 99px; background: rgba(0, 0, 0, .6); color: var(--texto); font-size: 15px; text-align: left; }
 .portada-clase .vivo { display: inline-block; vertical-align: middle; margin: -2px 10px 0 0; }
-.vivo { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--rojo-punto); animation: vivo 1.6s ease-out infinite; }
-.vivo.apagado { background: var(--tenue); animation: none; }
-@keyframes vivo { 0% { box-shadow: 0 0 0 0 rgba(226, 35, 43, .6); } 80%, 100% { box-shadow: 0 0 0 9px rgba(226, 35, 43, 0); } }
+.vivo { position: relative; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--rojo-punto); }
+/* el latido es un aro que crece: solo transform y opacity. Con box-shadow el celular repintaba en cada cuadro, todo el día */
+.vivo::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: rgba(226, 35, 43, .6); animation: vivo 1.6s ease-out infinite; }
+.vivo.apagado { background: var(--tenue); } .vivo.apagado::after { display: none; }
+@keyframes vivo { 80%, 100% { transform: scale(3); opacity: 0; } }
+@keyframes late { 50% { opacity: .35; } }
 .hoy-cumple .whats { margin-top: 14px; }
 @supports (animation-timeline: scroll()) {
   .portada::before { animation: paralaje linear both; animation-timeline: scroll(root); animation-range: 0 320px; }
@@ -486,7 +491,7 @@ html[data-letra="grande"] body { zoom: 1.12; }
 .fijo .m { font-weight: 700; white-space: nowrap; }
 .fijo .m.sal { color: var(--rojo); }
 .fijo-acc { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
-.fijo.toca .fijo-info b::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 8px; border-radius: 50%; background: var(--rojo-punto); vertical-align: middle; animation: vivo 1.6s ease-out infinite; }
+.fijo.toca .fijo-info b::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 8px; border-radius: 50%; background: var(--rojo-punto); vertical-align: middle; animation: late 1.8s ease-in-out infinite; }
 
 /* lo que compartes a Punto desde otra app */
 .compartido { max-height: 120px; overflow: auto; margin: 8px 0 4px; padding: 12px 14px; border-radius: 16px; background: var(--sup2); color: var(--tenue); font-size: 15px; overflow-wrap: anywhere; }
@@ -550,42 +555,60 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 .astro { --d: 60px; position: absolute; left: calc(var(--d) / -2); top: calc(var(--d) / -2); width: var(--d); height: var(--d); border-radius: 50%; }
 .escena .astro { --d: 50px; }
 .astro svg { position: relative; display: block; width: 100%; height: 100%; overflow: visible; }
-.sol .astro::before { content: ""; position: absolute; inset: -110%; border-radius: 50%; background: radial-gradient(circle closest-side, rgba(226, 35, 43, .5) 24%, rgba(226, 35, 43, .13) 52%, rgba(226, 35, 43, 0)); animation: halo 5s ease-in-out infinite; }
-@keyframes halo { 50% { transform: scale(1.12); opacity: .66; } }
+.sol .astro { color: var(--disco); }
+.sol .astro::before { content: ""; position: absolute; inset: -150%; border-radius: 50%; background: radial-gradient(circle closest-side, rgb(var(--aura) / .62) 17%, rgb(var(--aura) / .24) 30%, rgb(var(--aura) / .08) 55%, rgb(var(--aura) / 0)); animation: halo 6s ease-in-out infinite; }
+/* la estela: un gajo de la órbita que se apaga hacia atrás. Va en el brazo del sol, así que solo gira */
+.brazo { --r: calc(var(--a) * .475); } .esc-lienzo .brazo { --r: calc(var(--a) * .5275); }
+.estela { position: absolute; right: 0; top: calc(var(--r) * -.04); width: var(--r); height: calc(var(--r) * .75); fill: #fff; opacity: var(--cola); }
+.estela path { fill: none; stroke: url(#g-estela); stroke-width: .034; stroke-opacity: .3; } .estela .fina { stroke-width: .0085; stroke-opacity: 1; }
+.luna .estela { opacity: calc(var(--cola) * .55); }
+.cielo:not(.es-noche) .luna .estela, .cielo.es-noche .sol .estela, html:not(.noche) :is(.escena, #candado) .luna .estela, .noche :is(.escena, #candado) .sol .estela { display: none; }
+@keyframes halo { 50% { transform: scale(1.09); opacity: .78; } }
 .luna .astro { transform: rotate(calc(var(--luna) * -1)); }
 .luna .astro::before { content: ""; position: absolute; inset: -90%; border-radius: 50%; background: radial-gradient(circle closest-side, rgba(255, 255, 255, .13) 30%, rgba(255, 255, 255, 0)); }
 .cielo:not(.es-noche) .luna, .cielo.es-noche .sol, html:not(.noche) :is(.escena, #candado) .luna, .noche :is(.escena, #candado) .sol { opacity: 0; }
-.cielo-estrellas { position: absolute; inset: 0 0 24%; opacity: var(--noche); background:
-  radial-gradient(circle at 7% 22%, #fff 1px, transparent 1.6px), radial-gradient(circle at 16% 58%, #ffffffb0 .8px, transparent 1.4px), radial-gradient(circle at 24% 12%, #ffffffc0 .9px, transparent 1.5px),
-  radial-gradient(circle at 33% 36%, #ffffff90 .8px, transparent 1.4px), radial-gradient(circle at 41% 9%, #fff 1px, transparent 1.7px), radial-gradient(circle at 52% 28%, #ffffffa0 .8px, transparent 1.4px),
-  radial-gradient(circle at 60% 14%, #ffffffc0 .9px, transparent 1.5px), radial-gradient(circle at 69% 40%, #ffffff90 .8px, transparent 1.4px), radial-gradient(circle at 78% 34%, #fff 1.1px, transparent 1.7px),
-  radial-gradient(circle at 88% 52%, #ffffffb0 .9px, transparent 1.5px), radial-gradient(circle at 95% 38%, #ffffffc0 .9px, transparent 1.5px), radial-gradient(circle at 5% 74%, #ffffff90 .8px, transparent 1.4px); }
-/* La superficie del planeta. La imagen siempre es la misma: lo que cambia es la luz, que la baña desde donde está el sol (o la luna). */
-.suelo { --sw: max(calc(var(--a) * 1.4), min(104vw, 700px)); position: absolute; left: 50%; top: calc(var(--a) * .345); width: var(--sw); aspect-ratio: 1100 / 330; margin-left: calc(var(--sw) / -2); pointer-events: none;
+.cielo-estrellas { position: absolute; inset: 0 -4% 12%; opacity: calc(.5 + .5 * var(--noche)); background: url("fuentes/estrellas-cerca.svg") 50% 0 / cover; transform: translateX(calc(var(--lx) * -.12)); }
+/* unas cuantas parpadean, cada grupo a su ritmo */
+.cielo-estrellas::before, .cielo-estrellas::after { content: ""; position: absolute; inset: 0; animation: titila 5.2s ease-in-out infinite; background:
+  radial-gradient(circle at 11% 34%, #fff .9px, #ffffff30 1.6px, transparent 3.4px), radial-gradient(circle at 44% 15%, #fff .8px, #ffffff2e 1.5px, transparent 3px), radial-gradient(circle at 87% 55%, #fff .8px, #ffffff2e 1.5px, transparent 3px); }
+.cielo-estrellas::after { animation-duration: 7.4s; animation-delay: 2.2s; background:
+  radial-gradient(circle at 27% 53%, #fff .8px, #ffffff2e 1.5px, transparent 3px), radial-gradient(circle at 66% 31%, #fff .9px, #ffffff30 1.6px, transparent 3.4px), radial-gradient(circle at 95% 22%, #fff .8px, #ffffff2e 1.5px, transparent 3px); }
+/* mientras abre la app se quedan quietas: que esos cuadros sean para el sol y los paneles */
+html:not(.en-paz) .cielo-estrellas::before, html:not(.en-paz) .cielo-estrellas::after, html:not(.en-paz) .fugaz { animation: none; }
+@keyframes titila { 50% { opacity: .15; } }
+/* una estrella fugaz de vez en cuando */
+.fugaz { position: absolute; left: 60%; top: 9%; width: 92px; height: 1.4px; border-radius: 2px; background: linear-gradient(90deg, #fff, rgba(255, 255, 255, 0)); opacity: 0; transform: rotate(-24deg); animation: fugaz 19s 6s linear infinite; }
+@keyframes fugaz { 0% { opacity: 0; transform: rotate(-24deg) translateX(60px) scaleX(.3); } 1% { opacity: .95; } 3.6% { opacity: 0; transform: rotate(-24deg) translateX(-190px); } 100% { opacity: 0; transform: rotate(-24deg) translateX(-190px); } }
+/* La Tierra. Abajo está la foto fija (abre con la app); encima llega el lienzo que gira (12-tierra.js) y la tapa. La orilla del planeta queda a 10 % del ancho desde arriba. */
+.suelo { --sw: 100vw; --hz: calc(var(--a) * .353); position: absolute; left: 50%; top: calc(var(--hz) - var(--sw) * .1); width: var(--sw); aspect-ratio: 5 / 2; margin-left: calc(var(--sw) / -2); pointer-events: none; background: url("fuentes/tierra.webp") 0 0 / 100% 100%; filter: brightness(calc(1 - .8 * var(--noche))); }
+.suelo.viva { filter: none; }
+.tierra { position: absolute; inset: 0; width: 100%; height: 100%; animation: aclara .9s ease both; }
+.quieta-ya { background-image: none; } .quieta-ya .tierra { animation: none; }
+@keyframes aclara { from { opacity: 0; } }
+@media (min-width: 700px) { .suelo { --sw: 720px; } .an-fondo .suelo { margin-bottom: -96px; } }
+/* La superficie de la luna, para los lugares que se construyen. La imagen siempre es la misma: lo que cambia es la luz, que la baña desde donde está el sol (o la luna). */
+.lunar { --sw: max(calc(var(--a) * 1.4), min(104vw, 700px)); top: calc(var(--a) * .345); aspect-ratio: 1100 / 330; filter: none;
   background-image: url("fuentes/suelo.webp"); background-size: 100% 100%; background-color: rgb(var(--luz)); background-blend-mode: multiply;
   clip-path: polygon(0% 21.01%, 2.5% 19.26%, 5% 17.58%, 7.5% 15.97%, 10% 14.45%, 12.5% 13.00%, 15% 11.63%, 17.5% 10.34%, 20% 9.14%, 22.5% 8.02%, 25% 7.00%, 27.5% 6.06%, 30% 5.22%, 32.5% 4.47%, 35% 3.82%, 37.5% 3.27%, 40% 2.81%, 42.5% 2.46%, 45% 2.20%, 47.5% 2.05%, 50% 2.00%, 52.5% 2.05%, 55% 2.20%, 57.5% 2.46%, 60% 2.81%, 62.5% 3.27%, 65% 3.82%, 67.5% 4.47%, 70% 5.22%, 72.5% 6.06%, 75% 7.00%, 77.5% 8.02%, 80% 9.14%, 82.5% 10.34%, 85% 11.63%, 87.5% 13.00%, 90% 14.45%, 92.5% 15.97%, 95% 17.58%, 97.5% 19.26%, 100% 21.01%, 100% 100%, 0 100%); }
-/* La imagen va escrita aquí y no en una variable: el navegador vuelve a leer las variables en cada cuadro al deslizar, y son 36 KB. El recorte es la orilla del planeta (sale de fuentes/arte.html). */
-/* la sombra tiene un claro que sigue al sol. Solo se mueve, no se vuelve a pintar: así deslizar el dedo por el cielo va fluido */
-.suelo::before { content: ""; position: absolute; inset: 0 -60%; background: radial-gradient(25.5% 150% at 50% 0, transparent 42%, #000); transform: translateX(var(--lx)); }
-.suelo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 22%, #000 74%); }
-.cielo.leyendo .suelo::before { will-change: transform; }
-.cielo .suelo { top: calc(4px + env(safe-area-inset-top) + var(--a) * .49); }
+/* El recorte es la orilla de la superficie (sale de fuentes/arte.html). Las imágenes van escritas aquí y no en una variable: el navegador vuelve a leer las variables en cada cuadro. */
+/* la sombra tiene un claro que sigue al sol. Solo se mueve, no se vuelve a pintar */
+.lunar::before { content: ""; position: absolute; inset: 0 -60%; background: radial-gradient(25.5% 150% at 50% 0, transparent 42%, #000); transform: translateX(var(--lx)); }
+.lunar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 22%, #000 74%); }
+.cielo.leyendo :is(.cielo-estrellas, .brazo) { will-change: transform; }
+.cielo .suelo { --hz: calc(4px + env(safe-area-inset-top) + var(--a) * .468); }
 /* atrás del horizonte: la luz sale de donde está el sol (o la luna), y hay estrellas chicas todo el día */
 :is(.cielo, .escena, .can-cielo, .enf-cielo) { --lx: calc(var(--a) * .475 * sin(var(--sol))); }
 .cielo.es-noche, .noche :is(.escena, .can-cielo) { --lx: calc(var(--a) * .475 * sin(var(--luna))); }
 .enf-cielo { --lx: 0px; } .an-fondo { --lx: calc(var(--x) * 36vw); }
-:is(.cielo, .escena, .can-cielo, .enf-cielo) { --brilla: radial-gradient(70% 62% at calc(50% + var(--lx)) 88%, rgb(var(--halo)), transparent); }
-:is(.cielo, .escena, .can-cielo, .enf-cielo)::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background:
-  radial-gradient(circle at 12% 40%, #ffffff8c .6px, transparent 1.1px), radial-gradient(circle at 29% 20%, #ffffff70 .6px, transparent 1.1px), radial-gradient(circle at 47% 11%, #ffffff8c .6px, transparent 1.1px),
-  radial-gradient(circle at 63% 25%, #ffffff70 .6px, transparent 1.1px), radial-gradient(circle at 84% 18%, #ffffff8c .6px, transparent 1.1px), radial-gradient(circle at 93% 47%, #ffffff70 .6px, transparent 1.1px),
-  radial-gradient(circle at 6% 12%, #ffffff5c .5px, transparent 1px), radial-gradient(circle at 20% 62%, #ffffff4d .5px, transparent 1px), radial-gradient(circle at 37% 48%, #ffffff5c .5px, transparent 1px), radial-gradient(circle at 56% 56%, #ffffff4d .5px, transparent 1px), radial-gradient(circle at 72% 8%, #ffffff5c .5px, transparent 1px), radial-gradient(circle at 78% 58%, #ffffff4d .5px, transparent 1px), radial-gradient(circle at 97% 26%, #ffffff5c .5px, transparent 1px); }
+:is(.cielo, .escena, .can-cielo, .enf-cielo) { --brilla: radial-gradient(70% 62% at calc(50% + var(--lx)) 84%, rgb(var(--halo)), transparent); }
+:is(.cielo, .escena, .can-cielo, .enf-cielo)::before { content: ""; position: absolute; inset: 0 -4%; z-index: -1; pointer-events: none; background: url("fuentes/estrellas-lejos.svg") 50% 0 / cover; transform: translateX(calc(var(--lx) * -.04)); }
 /* al recorrer el día, la hora ocupa el lugar de la constelación */
-.cielo-lee { position: absolute; left: 0; right: 0; top: 45%; margin: 0; text-align: center; color: #fff; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .3s var(--sube); pointer-events: none; }
+.cielo-lee { position: absolute; left: 0; right: 0; top: 45%; margin: 0; text-align: center; color: #fff; text-shadow: 0 0 10px #000, 0 0 3px #000; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .3s var(--sube); pointer-events: none; }
 .cielo-lee b { display: block; font-size: 44px; line-height: .9; letter-spacing: 0; }
 .cielo-lee span { display: block; max-width: 230px; margin: 5px auto 0; font-size: 15px; line-height: 1.25; }
 .cielo.leyendo .cielo-lee { opacity: 1; transform: none; }
 .cielo.leyendo .cons { opacity: 0; }
-@media (min-width: 700px) { .cielo { clip-path: none; overflow: hidden; padding-bottom: 98px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); } }
+@media (min-width: 700px) { .cielo { clip-path: none; overflow: hidden; padding-bottom: 132px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); } }
 .portada-txt { position: relative; margin-top: 44px; }
 .portada-txt b { display: block; font-size: 46px; line-height: 1; letter-spacing: -.04em; }
 .portada-txt span { display: block; margin-top: 6px; }
@@ -958,10 +981,11 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 .an-fondo > i:not(.suelo) { position: absolute; inset: 0; opacity: 0; transition: opacity .7s ease; }
 .an-fondo > i.on { opacity: 1; }
 .an-fondo .cielo-estrellas { transition: opacity .7s ease; }
-.an-fondo .suelo { top: 84%; }
+.an-fondo .suelo { top: auto; bottom: 0; }
 /* el sol del año recorre el horizonte: sale en la primera pantalla y se mete en la última */
-.an-sol { position: absolute; left: 50%; bottom: 6%; width: 54px; height: 54px; margin: 0 -27px; border-radius: 50%; box-shadow: 0 0 60px 14px rgba(226, 35, 43, .3); transform: translate(calc(var(--x) * 36vw), calc((var(--x) * var(--x) - 1) * 11.6vh + 34px)); transition: transform .9s var(--sube); }
-.an-sol svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.an-sol { position: absolute; left: 50%; bottom: 6%; width: 54px; height: 54px; margin: 0 -27px; border-radius: 50%; color: var(--disco); transform: translate(calc(var(--x) * 36vw), calc((var(--x) * var(--x) - 1) * 11.6vh + 34px)); transition: transform .9s var(--sube); }
+.an-sol::before { content: ""; position: absolute; inset: -150%; border-radius: 50%; background: radial-gradient(circle closest-side, rgb(var(--aura) / .62) 17%, rgb(var(--aura) / .22) 32%, rgb(var(--aura) / 0)); }
+.an-sol svg { position: relative; display: block; width: 100%; height: 100%; overflow: visible; }
 .an-arriba { position: relative; display: flex; align-items: center; gap: 12px; padding: calc(12px + env(safe-area-inset-top)) 16px 0; }
 .an-barras { flex: 1; display: flex; gap: 5px; }
 .an-barras i { flex: 1; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .3); overflow: hidden; }
@@ -970,6 +994,8 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 .an-arriba .icono-btn { background: rgba(0, 0, 0, .3); border-color: rgba(255, 255, 255, .18); }
 .an-cuerpo { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; display: flex; padding: 14px 24px 21dvh; }
 .an-cuerpo:has(canvas) { padding-bottom: 14px; }
+/* en pantallas chicas el texto llega hasta el planeta: la sombra lo separa */
+.an-p > p, .an-p li { text-shadow: 0 0 14px #000, 0 0 5px #000, 0 0 2px #000; }
 .an-p { width: 100%; max-width: 440px; margin: auto; font-size: 19px; line-height: 1.4; }
 .an-p h2 { margin: 0; font-size: 21px; font-weight: 600; }
 .an-p p { margin: 14px 0 0; }
@@ -1009,7 +1035,7 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 
 @media (prefers-reduced-motion: reduce) {
   #una-campos .una-f, .foto.llega img, .foto.espera::after, #visor, #anio, .an-meses i, .an-cons g path { animation: none !important; }
-  #vista.primera > .widgets, .brazo, .lomas, .cons, .sol .astro::before, .recien, .recien::before, .medidor .on, .ritmo, .copias-tira i.on::after, .antes-despues > i { animation: none !important; }
+  #vista.primera > .widgets, .brazo, .lomas, .cons, .sol .astro::before, .cielo-estrellas::before, .cielo-estrellas::after, .fugaz, .tierra, .recien, .recien::before, .medidor .on, .ritmo, .copias-tira i.on::after, .antes-despues > i { animation: none !important; }
   .regla i::after, .ag-marca { transition: none !important; }
 }
 
@@ -1036,7 +1062,7 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 .esc-marca { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 5px rgba(255, 255, 255, .14); opacity: 0; transition: opacity .2s; pointer-events: none; }
 .leyendo .esc-marca { opacity: 1; }
 .leyendo .esc-marca { transition: opacity .2s, transform .18s var(--sube); }
-@media (min-width: 700px) { .portada-txt { margin-top: 10px; } .escena { -webkit-mask-image: linear-gradient(90deg, transparent, #000 3.2%, #000 96.8%, transparent); mask-image: linear-gradient(90deg, transparent, #000 3.2%, #000 96.8%, transparent); } }
+@media (min-width: 700px) { .portada-txt { margin-top: 2px; } .escena { -webkit-mask-image: linear-gradient(90deg, transparent, #000 3.2%, #000 96.8%, transparent); mask-image: linear-gradient(90deg, transparent, #000 3.2%, #000 96.8%, transparent); } }
 
 /* estrellas de Tareas */
 .es-t { fill: #fff; } .es-t.tarde { fill: #000; stroke: #fff; stroke-width: .18; }
@@ -1047,6 +1073,8 @@ html[data-vt="centro"]::view-transition-new(root) { animation-name: vt-acerca; }
 .nervio { fill: none; stroke: rgba(0, 0, 0, .55); stroke-width: .7; }
 .tunel { fill: none; stroke: #3a3c42; stroke-width: 7; }
 .ventana { fill: #000; } .ventana.si { fill: #fff; }
+/* desde la luna se ve la Tierra */
+.lejana { filter: drop-shadow(0 0 3px rgba(110, 170, 255, .55)); }
 .antena { stroke: rgba(255, 255, 255, .6); stroke-width: 1.3; }
 .abajo { fill: var(--rojo-punto); }
 /* montañas: una cara en luz y otra en sombra */
@@ -1083,18 +1111,20 @@ html[data-vt] .astro::before { animation-play-state: paused; }
 .noche .barra-punto::before { background: #f4f4f5; }
 
 /* ---------- PIN y reloj de estudio ---------- */
-.can-cielo { position: absolute; left: 0; right: 0; top: 0; height: 44%; z-index: -1; overflow: hidden; background: var(--brilla), linear-gradient(var(--ca), var(--cb) 84%); }
+.can-cielo { position: absolute; left: 0; right: 0; top: 0; height: 50%; z-index: -1; overflow: hidden; background: var(--brilla), linear-gradient(#000, var(--ca) 40%, var(--cb) 72%, #000 98%); }
 #candado { isolation: isolate; }
 .can-cielo .esc-lienzo { margin-top: calc(26px + env(safe-area-inset-top)); }
-.can-cielo .suelo { top: auto; bottom: -66px; }
+.can-cielo .suelo { top: auto; bottom: 0; }
 .pin-puntos i { border-color: rgba(255, 255, 255, .85); }
 .enfoque { isolation: isolate; }
 .enf-cielo { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--brilla), linear-gradient(#000, var(--ca) 30%, var(--cb) 80%, #000 88%); }
-.enf-cielo .suelo { top: 76%; } .enf-cielo::after { content: ""; position: absolute; left: 0; right: 0; top: calc(76% + var(--a) * .3); bottom: 0; background: #000; }
-/* empieza en el centro del reloj, oscuro para que los números se lean, y baja hasta meterse */
+.enf-cielo .suelo { top: auto; bottom: calc(var(--sw) * -.05); }
+.enfoque .btn { background-color: #101013; } .enfoque .btn:not(.sec, .peligro) { background-color: #fff; }
+/* un eclipse: los números van en lo negro y la corona los rodea. Se queda ahí todo el rato; lo que atardece es la Tierra, y cuando acabas ya se prendieron las ciudades. En el descanso sube la luna. */
 .enf-astro { position: absolute; left: 50%; top: 44%; width: 0; height: 0; transform: translateY(calc(var(--baja, 0) * 46dvh)); transition: transform 1.2s linear; }
-.enf-astro .astro { --d: 190px; filter: brightness(.5); }
-.enf-astro .astro::before { content: ""; position: absolute; inset: -80%; border-radius: 50%; background: radial-gradient(circle closest-side, rgba(226, 35, 43, .5) 34%, rgba(226, 35, 43, 0)); }
+.enfoque:not(.es-descanso) .enf-astro { transform: none; }
+.enf-astro .astro { --d: 262px; color: #fff; } .es-descanso .enf-astro .astro { --d: 190px; filter: brightness(.42); }
+.enf-astro .astro::before { content: ""; position: absolute; inset: -62%; border-radius: 50%; background: radial-gradient(circle closest-side, transparent 43%, rgba(255, 246, 230, .62) 44.4%, rgba(255, 240, 214, .2) 56%, rgba(255, 240, 214, .06) 76%, rgba(255, 240, 214, 0)); }
 :is(.es-descanso .d-sol, .enfoque:not(.es-descanso) .d-luna) { display: none; } .es-descanso .enf-astro .astro::before { background: radial-gradient(circle, rgba(255, 255, 255, .2) 34%, rgba(255, 255, 255, 0) 70%); }
 .enfoque-et, .enfoque-sub, .enfoque-fin .tenue { color: #fff; }
 .enfoque-anillo circle { fill: rgba(255, 255, 255, .2); }

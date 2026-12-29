@@ -84,8 +84,8 @@
     const cuerpo = $('.an-cuerpo', el), fondos = $$('.an-fondo > i', el), quien = b => $(`[data-an="${b}"]`, el);
     const pintar = lado => {
       const k = n > 1 ? i / (n - 1) : 1, m = H0.ini - 60 + k * (H0.fin - H0.ini + 165), [a, b] = cieloNegro(m, H0), dia = m >= H0.ini && m <= H0.fin;
-      capa = 1 - capa; fondos[capa].style.background = `linear-gradient(${css3(a)}, ${css3(b)} 78%)`; fondos[capa].classList.add('on'); fondos[1 - capa].classList.remove('on');
-      el.style.setProperty('--halo', resplandor(m, H0)); el.style.setProperty('--luz', luzSuelo(m, H0)); el.style.setProperty('--noche', dia ? 0 : 1); el.style.setProperty('--x', (dia || i ? k * 2 - 1 : -1).toFixed(3));
+      capa = 1 - capa; fondos[capa].style.background = `linear-gradient(${css3(a)}, ${css3(b)} 70%, #000 97%)`; fondos[capa].classList.add('on'); fondos[1 - capa].classList.remove('on');
+      alumbrar('anio', luzTierra(Math.max(0, m), H0)); for (const [k, v] of Object.entries(tibieza(m, H0))) el.style.setProperty(k, v); el.style.setProperty('--halo', resplandor(m, H0)); el.style.setProperty('--luz', luzSuelo(m, H0)); el.style.setProperty('--noche', dia ? 0 : 1); el.style.setProperty('--x', (dia || i ? k * 2 - 1 : -1).toFixed(3));
       cuerpo.innerHTML = `<div class="an-p an-p${i}">${P[i]}</div>`; $$('.an-barras i', el).forEach((x, j) => x.classList.toggle('on', j <= i)); $('.an-nav span', el).textContent = `${i + 1} de ${n}`;
       quien('atras').style.visibility = i ? '' : 'hidden'; quien('sigue').textContent = i < n - 1 ? 'Siguiente' : 'Listo'; el.scrollTop = 0; cuerpo.scrollTop = 0;
       const c = $('.an-cielo', cuerpo), g = $('.an-img', cuerpo);

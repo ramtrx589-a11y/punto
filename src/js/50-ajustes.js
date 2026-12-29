@@ -41,7 +41,7 @@
       <section class="tarjeta"><h2>Borrar</h2><button class="btn peligro" id="borrar-todo">Borrar todos los datos</button></section>
       <section class="tarjeta"><h2>Versión</h2>
         <div class="ajuste"><div>Punto ${NUMERO_APP} <span class="tenue">(${VERSION_APP})</span><small>${hayNueva ? 'Hay una versión nueva lista para instalarse' : 'Se actualiza sola al abrir o al salir de la app'}</small></div><button class="btn-chico" id="buscar-version">${hayNueva ? 'Actualizar' : 'Buscar'}</button></div></section>
-      <p class="tenue" style="text-align:center;font-size:13px">Punto · versión ${NUMERO_APP}</p>`;
+      <p class="tenue" style="text-align:center;font-size:13px">Punto · versión ${NUMERO_APP}<br>Imágenes de la Tierra y la luna: NASA</p>`;
     $('#volver').onclick = () => ir('hoy');
     $('#buscar-version').onclick = async () => {
       if (hayNueva) return aplicarNueva();

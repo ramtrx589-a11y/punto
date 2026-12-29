@@ -124,7 +124,7 @@
     // Sin soporte, con "reducir movimiento" o al refrescar la misma sección, se dibuja directo.
     if (usaVT) {
       const raiz = document.documentElement; raiz.dataset.vt = dir || 'centro'; if (par) nombrar(par[0], true);
-      const t = document.startViewTransition(pintar), fin = () => { if (raiz.dataset.vt) delete raiz.dataset.vt; nombrar(llegada, false); };
+      const t = document.startViewTransition(pintar), fin = () => { if (raiz.dataset.vt) { empujarTierra(raiz.dataset.vt === 'izq' ? 1 : -1); delete raiz.dataset.vt; } nombrar(llegada, false); };
       t.ready.catch(() => {}); t.updateCallbackDone.catch(() => {}); t.finished.then(fin, fin);
     } else pintar();
   }

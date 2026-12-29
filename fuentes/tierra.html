@@ -1,0 +1,54 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>La Tierra y la luna de Punto</title>
+<!-- Prepara los mapas de la Tierra que gira, la luna y las dos fotos fijas.
+     1. Descarga estas tres imágenes de la NASA y guárdalas en fuentes/originales/ (esa carpeta no se sube al repositorio):
+        dia.jpg    https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/   julio, con relieve y mar, 5400 × 2700
+        noche.jpg  https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps            2016, a color, 3600 × 1800
+        luna.jpg   https://svs.gsfc.nasa.gov/4720                                                  lroc_color_2k, 2048 × 1024
+     2. Sirve la carpeta del proyecto, abre /fuentes/tierra.html en Chrome y guarda en fuentes/ lo que salga. Primero los mapas: las fotos fijas se hacen con ellos.
+     3. Corre npm run build.
+     Créditos: NASA Earth Observatory (Blue Marble: Next Generation); Black Marble: NASA's Goddard Space Flight Center / NASA Earth Observatory, Joshua Stevens, con datos de Miguel Román;
+     NASA's Scientific Visualization Studio (CGI Moon Kit). La NASA no patrocina ni avala esta app. Las nubes no son de la NASA: se calculan aquí. -->
+<body style="background:#000;color:#eee;font:14px system-ui;margin:12px"><script type="module">
+// el planeta se dibuja con el mismo código de la app
+const codigo = (await (await fetch('../src/js/12-tierra.js')).text()).replace(/^  (document\.)?addEventListener\(.*$/gm, ''), { crearTierra, TIERRA } = new Function(codigo + '; return { crearTierra, TIERRA };')();
+// Recorta de 90° N a 12° S (lo que se ve desde esta órbita) y prepara: día, luces de noche y nubes propias
+const LAT = 102 / 180, carga = u => new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = u; });
+const lienzo = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+async function dia(w) { const i = await carga('originales/dia.jpg'), h = Math.round(w / 2 * LAT), c = lienzo(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, i.width, i.height * LAT, 0, 0, w, h); return c; }
+async function noche(w) { const i = await carga('originales/noche.jpg'), h = Math.round(w / 2 * LAT), c = lienzo(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, i.width, i.height * LAT, 0, 0, w, h); const d = x.getImageData(0, 0, w, h), p = d.data; for (let k = 0; k < p.length; k += 4) { let v0; const v = Math.max(0, (p[k] * .6 + p[k + 1] * .4) - 17 - Math.max(0, p[k + 2] - p[k]) * 1.1); v0 = v; p[k] = p[k + 1] = p[k + 2] = Math.min(255, 255 * Math.pow(v0 / 215, .62)); } x.putImageData(d, 0, 0); return c; }
+const FS = `#version 300 es
+precision highp float; in vec2 v; out vec4 o;
+float h(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+float n(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*f*(f*(f*6.-15.)+10.); return mix(mix(mix(h(i), h(i+vec3(1,0,0)), f.x), mix(h(i+vec3(0,1,0)), h(i+vec3(1,1,0)), f.x), f.y), mix(mix(h(i+vec3(0,0,1)), h(i+vec3(1,0,1)), f.x), mix(h(i+vec3(0,1,1)), h(i+vec3(1,1,1)), f.x), f.y), f.z); }
+float f(vec3 p, int k){ float s = 0., a = .5, t = 0.; for (int i = 0; i < 9; i++) { if (i >= k) break; s += a * n(p); t += a; p = p * 2.03 + 11.7; a *= .53; } return s / t; }
+vec3 gira(vec3 p, vec3 e, float a){ return p * cos(a) + cross(e, p) * sin(a) + e * dot(e, p) * (1. - cos(a)); }
+void main(){ float lon = v.x * 6.2831853, lat = radians(90. - v.y * 102.); vec3 p = vec3(cos(lat) * cos(lon), sin(lat), cos(lat) * sin(lon)), q = p;
+  // remolinos: borrascas en latitudes medias y un par de huracanes en el trópico
+  for (int i = 0; i < 15; i++) { float a = float(i) * 2.39996 + .7, hu = i < 5 ? 1. : 0., la = hu > .5 ? radians(12. + 10. * h(vec3(i, 3, 9))) : radians(36. + 32. * h(vec3(i, 1, 5))); vec3 e = vec3(cos(la) * cos(a), sin(la), cos(la) * sin(a)); float d = acos(clamp(dot(p, e), -1., 1.)), r = hu > .5 ? .075 : .16 + .12 * h(vec3(i, 8, 2)); q = gira(q, e, (hu > .5 ? 5. : 1.75) * exp(-d * d / (r * r)) * (1. - .3 * hu)); }
+  vec3 w = vec3(f(q * 2.2 + 3., 5), f(q * 2.2 + 17., 5), f(q * 2.2 + 31., 5)) - .5; vec3 z = q * vec3(1., 1.7, 1.) + w * 1.15;
+  float g = f(z * 2.6 + 5., 9), fino = f(z * 9. + w * 3., 8), alt = abs(degrees(lat));
+  float banda = .5 * exp(-pow((alt - 6.) / 8., 2.)) - .52 * exp(-pow((alt - 25.) / 10., 2.)) + .2 * exp(-pow((alt - 55.) / 13., 2.)) + .1;
+  float c = smoothstep(.535, .79, g + banda * .19 + (fino - .5) * .3); c = c * (.55 + .7 * smoothstep(.3, .75, fino)); float velo = smoothstep(.48, .8, f(z * vec3(3.2, 6., 3.2) + 40., 8)) * .3 * (.5 + banda);
+  o = vec4(vec3(clamp(c + max(0., velo) * (1. - c), 0., 1.)), 1.); }`;
+function nubes(w) { const h = Math.round(w / 2 * LAT), c = lienzo(w, h), g = c.getContext('webgl2', { preserveDrawingBuffer: true }), s = (t, x) => { const k = g.createShader(t); g.shaderSource(k, x); g.compileShader(k); if (!g.getShaderParameter(k, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(k)); return k; }, p = g.createProgram(); g.attachShader(p, s(g.VERTEX_SHADER, `#version 300 es
+out vec2 v; void main(){ vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.; v = vec2(q.x, 1. - q.y); gl_Position = vec4(q * 2. - 1., 0, 1); }`)); g.attachShader(p, s(g.FRAGMENT_SHADER, FS)); g.linkProgram(p); g.useProgram(p); g.viewport(0, 0, w, h); g.drawArrays(g.TRIANGLES, 0, 3); g.finish(); return c; }
+// la luna: la cara que se ve desde aquí, en redondo
+async function luna(w) { const i = await carga('originales/luna.jpg'), c = lienzo(i.width, i.height), x = c.getContext('2d'); x.drawImage(i, 0, 0); const m = x.getImageData(0, 0, i.width, i.height).data, s = lienzo(w, w), q = s.getContext('2d'), d = q.createImageData(w, w), K = 3;
+  for (let y = 0; y < w; y++) for (let e = 0; e < w; e++) { let r = 0, g = 0, b = 0, a = 0; for (let k = 0; k < K * K; k++) { const u = (e + (k % K + .5) / K) / w * 2 - 1, v = 1 - (y + (Math.floor(k / K) + .5) / K) / w * 2, z2 = 1 - u * u - v * v; if (z2 < 0) continue; const z = Math.sqrt(z2), X = Math.floor((Math.atan2(u, z) / Math.PI / 2 + .5) * i.width) % i.width, Y = Math.min(i.height - 1, Math.floor((.5 - Math.asin(v) / Math.PI) * i.height)), p = (Y * i.width + X) * 4, o = .5 + .5 * Math.pow(z, .45); r += m[p] * o; g += m[p + 1] * o; b += m[p + 2] * o; a++; }
+    const p = (y * w + e) * 4; if (!a) continue; const l = v => Math.min(255, 255 * Math.pow(Math.max(0, v / a / 255 - .1) * 1.34, 1.12)); d.data[p] = l(r); d.data[p + 1] = l(g); d.data[p + 2] = l(b); d.data[p + 3] = 255 * a / K / K; }
+  q.putImageData(d, 0, 0); return s; }
+// la Tierra completa y chiquita, como se ve desde la luna
+async function lejos(w) { const s = lienzo(w, w), q = s.getContext('2d'), d = q.createImageData(w, w), [A, B] = await Promise.all(['tierra-dia.webp', 'tierra-nubes.webp'].map(carga)), px = i => { const c = lienzo(i.width, i.height), x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, i.width, i.height); }, a = px(A), b = px(B), t = .35, K = 3, lee = (m, lon, lat) => { const X = Math.floor((((lon / 360 + .5) % 1 + 1) % 1) * m.width), Y = Math.min(m.height - 1, Math.floor((90 - lat) / 102 * m.height)); return (Y * m.width + X) * 4; };
+  for (let y = 0; y < w; y++) for (let e = 0; e < w; e++) { let r = 0, g = 0, z3 = 0, n = 0; for (let k = 0; k < K * K; k++) { const u = (e + (k % K + .5) / K) / w * 2 - 1, v = 1 - (y + (Math.floor(k / K) + .5) / K) / w * 2, z2 = 1 - u * u - v * v; if (z2 < 0) continue; const z = Math.sqrt(z2), Y = v * Math.cos(t) + z * Math.sin(t), Z = z * Math.cos(t) - v * Math.sin(t), lat = Math.asin(Y) * 180 / Math.PI, lon = Math.atan2(u, Z) * 180 / Math.PI - 95, i = lee(a, lon, Math.max(-11, lat)), nu = b.data[lee(b, lon + 60, Math.max(-11, lat))] / 255, l = Math.max(0, Math.min(1, (u * -.45 + v * .35 + z * .8) * 1.25)), aire = Math.pow(1 - z, 2.2);
+      const f = (c, k2, az) => (Math.min(255, c * k2) * (1 - nu * .9) + 240 * nu * .9) * l * (1 - aire * .6) + az * aire * l; r += f(a.data[i], 1.35, 90); g += f(a.data[i + 1], 1.35, 150); z3 += f(a.data[i + 2], 1.2, 255); n++; }
+    const p = (y * w + e) * 4; if (!n) continue; d.data[p] = r / n; d.data[p + 1] = g / n; d.data[p + 2] = z3 / n; d.data[p + 3] = 255 * n / K / K; }
+  q.putImageData(d, 0, 0); return s; }
+// la foto fija: la misma vista de mediodía, para mientras cargan los mapas
+async function fija(w) { const c = lienzo(w, Math.round(w * TIERRA.razon)), im = await Promise.all(['tierra-dia.webp', 'tierra-noche.webp', 'tierra-nubes.webp'].map(carga)), T = crearTierra(c, im, true); T.pinta({ sol: 18, giro: 0, alba: 0, brillo: 0, solx: .5 }); const r = lienzo(c.width, c.height); r.getContext('2d').drawImage(c, 0, 0); return r; }
+const HACER = [['tierra-dia', dia, 3072, .62], ['tierra-noche', noche, 2048, .6], ['tierra-nubes', nubes, 2048, .6], ['luna', luna, 400, .74], ['tierra-lejos', lejos, 144, .8], ['tierra', fija, 1000, .8]];
+for (const [n, f, ancho, calidad] of HACER) {
+  const a = document.createElement('a'); a.id = n; a.style.cssText = 'display:block;color:#fff;margin-bottom:16px'; document.body.append(a);
+  try { const url = (await f(ancho)).toDataURL('image/webp', calidad); a.href = url; a.download = n + '.webp'; a.innerHTML = `<img src="${url}" alt="" style="max-width:100%"><br>${n}.webp · ${Math.round(url.length * .75 / 1024)} KB`; } catch (e) { a.textContent = `${n}: falta la imagen original`; }
+}
+document.body.dataset.listo = 1;
+</script></body></html>

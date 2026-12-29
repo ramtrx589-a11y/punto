@@ -17,7 +17,40 @@
   // (3) si estaba bloqueada, el aviso sale al quitar el PIN. Tus datos no se tocan: se guardan en cada cambio.
   let regSW = null, hayNueva = null;
   const editando = () => hojaAbierta || visorAbierto || anioAbierto || eligiendoFoto || tFotos.length > 0 || escribiendo() || (typeof enfoqueAbierto !== 'undefined' && enfoqueAbierto);
-  const aplicarNueva = () => { if (hayNueva) { try { hayNueva.postMessage('actualizar'); } catch (e) { /* ya se aplicó */ } } };
+  // Chrome falla de dos maneras al cambiar de versión (medido: una de cada 10 veces), y la app se quedaba en la vieja hasta abrirla otra vez:
+  //  a) aplica la nueva entre que cierra una página y abre la otra, antes de que la app alcance a escuchar → revisarVersion
+  //  b) dice que la vieja sigue ocupada y nunca deja entrar a la nueva → usarNueva, que abre la página nueva ya descargada sin esperar el cambio
+  let pedida = 0, porRecargar = false; // pedida: cuándo se mandó aplicar · porRecargar: ya entró, pero estabas escribiendo
+  const recargar = () => { if (!recargado) { recargado = true; location.reload(); } };
+  const ocupado = () => editando() || digitosPin > 0;
+  // un seguro: por su cuenta, cada versión se vuelve a abrir una sola vez. Así nunca se queda dando vueltas
+  const soloUnaVez = () => { try { if (sessionStorage.getItem('punto-recarga') === VERSION_APP) return false; sessionStorage.setItem('punto-recarga', VERSION_APP); return true; } catch (e) { return false; } };
+  // las páginas guardadas en el celular, de la más vieja a la más nueva, y si son de esta misma versión
+  const paginasGuardadas = async () => { const L = []; for (const k of await caches.keys()) { const caja = await caches.open(k), hoja = await caja.match('./index.html'); if (hoja) L.push({ caja, hoja, mia: (await hoja.clone().text()).includes(VERSION_APP) }); } return L; };
+  function aplicarNueva() {
+    if (porRecargar) return recargar(); if (!hayNueva) return; const w = hayNueva; pedida = Date.now();
+    try { w.postMessage('actualizar'); } catch (e) { /* ya se aplicó */ }
+    setTimeout(() => { if (w.state === 'installed' && !ocupado()) usarNueva().catch(() => {}); }, 2500);
+  }
+  async function usarNueva() {
+    const L = await paginasGuardadas(), nueva = L.filter(x => !x.mia).pop(), mias = L.filter(x => x.mia); if (!nueva || !mias.length || ocupado() || !soloUnaVez()) return;
+    for (const x of mias) for (const u of ['./', './index.html']) await x.caja.put(u, nueva.hoja.clone());
+    recargar();
+  }
+  // ya manda la nueva. Si la acabas de pedir, se abre de una vez; si llegó por su cuenta mientras escribes, espera a que salgas de la app
+  async function yaEntro() {
+    try { if ((await paginasGuardadas()).every(x => x.mia)) return; } catch (e) { /* sin memoria: se abre de nuevo, como siempre */ }
+    if (Date.now() - pedida > 3000 && ocupado()) porRecargar = true; else recargar();
+  }
+  async function revisarVersion() {
+    if (!habia || recargado || porRecargar) return;
+    try {
+      const r = await navigator.serviceWorker.getRegistration(), w = r && r.active; if (!w || r.waiting) return;
+      if (w.state !== 'activated') return w.addEventListener('statechange', revisarVersion, { once: true });
+      const L = await paginasGuardadas(); if (!L.length || L.some(x => x.mia)) return;
+      if (ocupado()) porRecargar = true; else if (soloUnaVez()) recargar();
+    } catch (e) { /* sin memoria: se queda como está */ }
+  }
   function avisarNueva(w) {
     hayNueva = w;
     if (bloqueada && !digitosPin && !editando()) return aplicarNueva(); // en la pantalla del PIN, sin escribir nada: no se pierde nada
@@ -73,12 +106,14 @@
     // se escucha desde el principio: si se registraba después, la versión nueva entraba antes y la página seguía siendo la vieja hasta abrirla otra vez.
     // solo se recarga cuando cambia una versión que ya estaba (la primera instalación no recarga la página)
     habia = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia && !recargado) { recargado = true; location.reload(); } });
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia) yaEntro(); });
     // revisión inmediata y barata: si una versión nueva ya se descargó la vez pasada, se aplica antes de que toques algo
     navigator.serviceWorker.getRegistration().then(r => { if (r && r.waiting && navigator.serviceWorker.controller && !editando()) { hayNueva = r.waiting; aplicarNueva(); } }).catch(() => {});
-    const r = () => (window.requestIdleCallback || setTimeout)(() => { registrarSW(); setTimeout(prepararSuelo, 1500); }, { timeout: 4000 });
+    const r = () => (window.requestIdleCallback || setTimeout)(() => { registrarSW(); revisarVersion(); setTimeout(prepararSuelo, 1500); }, { timeout: 4000 });
     if (document.readyState === 'complete') r(); else addEventListener('load', r, { once: true });
     // al salir de la app (pantalla de inicio, otra app): si hay versión nueva y no estás editando, se instala en segundo plano
-    document.addEventListener('visibilitychange', () => { if (document.hidden && hayNueva && !editando()) aplicarNueva(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && (hayNueva || porRecargar) && !editando()) aplicarNueva(); });
   }
+  // el planeta empieza a girar cuando la app ya está puesta: abrir no lo espera
+  { const r = () => (window.requestIdleCallback || setTimeout)(() => { setTimeout(prenderTierra, 120); setTimeout(() => document.documentElement.classList.add('en-paz'), 1100); }, { timeout: 2500 }); if (document.readyState === 'complete') r(); else addEventListener('load', r, { once: true }); }
   window.PUNTO = { get datos() { return D; }, entender, limpiarFotos }; // para revisar desde la consola

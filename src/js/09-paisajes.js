@@ -6,7 +6,9 @@
   // Son de línea fina sobre negro. El único color es el rojo: marca hoy, lo que sigue o lo urgente.
   // Todo va en un dibujo de 400 × 168. Deslizando el dedo se lee cada cosa, igual que en Hoy.
   const ESC_ARCO = { x: 200, y: 233, r: 211 }, dec1 = v => v.toFixed(1);
-  const astros = () => `<div class="esc-astro" aria-hidden="true"><i class="brazo sol"><b class="astro"><svg viewBox="-1 -1 2 2"><use href="#a-sol"/></svg></b></i><i class="brazo luna"><b class="astro"><svg viewBox="-1 -1 2 2">${lunaReal(faseLuna())}</svg></b></i></div>`;
+  // la estela que deja atrás en su órbita: va en el mismo brazo, así que se mueve con él sin volver a dibujarse
+  const ESTELA = `<svg class="estela" viewBox="-1 -1.04 1 .75"><path d="M0-1A1 1 0 0 0-.94-.34"/><path class="fina" d="M0-1A1 1 0 0 0-.94-.34"/>${[[-9, .016], [-15, -.02], [-22, .024], [-31, -.014], [-41, .02]].map(([g, d], i) => { const a = g * Math.PI / 180, r = 1 + d; return `<circle cx="${(r * Math.sin(a)).toFixed(3)}" cy="${(-r * Math.cos(a)).toFixed(3)}" r="${(.0052 - i * .0006).toFixed(4)}" opacity="${(.8 - i * .14).toFixed(2)}"/>`; }).join('')}</svg>`;
+  const astros = () => `<div class="esc-astro" aria-hidden="true"><i class="brazo sol">${ESTELA}<b class="astro"><svg viewBox="-1 -1 2 2"><use href="#a-sol"/></svg></b></i><i class="brazo luna">${ESTELA}<b class="astro"><svg viewBox="-1 -1 2 2">${lunaReal(faseLuna())}</svg></b></i></div>`;
   // número entre 0 y 1 que siempre es el mismo para el mismo texto: acomoda cada dibujo sin que brinque al refrescar
   const suerte = (s, n = 0) => { let h = 2166136261 ^ n; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; h = Math.imul(h, 1540483477); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
 
@@ -16,9 +18,11 @@
     const m = minutosAhora(), e = estadoCielo(m), b = cieloNegro(m, e.h)[1], linea = k => css3(mezcla(b, [255, 255, 255], k)), v = { ...e.vars, '--m1': linea(.5), '--casa': linea(.44), '--agua': linea(.34) };
     const clave = JSON.stringify(v), r = document.documentElement; if (clave === cieloPuesto) return; cieloPuesto = clave;
     for (const k in v) r.style.setProperty(k, v[k]);
+    if (cieloHora === null) alumbrar('app', { ...e.luz, extra: 0 });
     r.classList.toggle('noche', !e.dia);
   }
 
+  const EN_LA_LUNA = ['pueblo', 'montes', 'ciudad'];
   let escenaAhora = null, tNota = 0;
   function escena(tipo, { titulo, sub = '', botones = '', centro = '', dibujo = '', puntos = [], nota = '', que = '', astro = true }) {
     escenaAhora = { puntos, nota, i: -1 };
@@ -26,7 +30,7 @@
         <i class="cielo-estrellas" aria-hidden="true"></i>
         <div class="cab"><div><h1>${titulo}</h1><p>${sub}</p></div>${botones}</div>${centro}
         <div class="esc-lienzo" ${puntos.length ? `id="lienzo" role="slider" tabindex="0" aria-label="${que}" aria-valuemin="1" aria-valuemax="${puntos.length}" aria-valuenow="1" aria-valuetext="${esc(`${puntos[0].t}. ${puntos[0].s}`)}"` : ''}>
-          ${astro ? astros() : ''}<div class="esc-lugar" aria-hidden="true"><svg class="esc-dib" viewBox="0 0 400 168">${dibujo}</svg>${tipo === 'mar' ? '' : HORIZONTE}</div>${puntos.length ? '<i class="esc-marca" aria-hidden="true"></i>' : ''}
+          ${astro ? astros() : ''}<div class="esc-lugar" aria-hidden="true"><svg class="esc-dib" viewBox="0 0 400 168">${tipo === 'pueblo' || tipo === 'ciudad' ? '<use class="lejana" href="#a-tierra" transform="translate(334 62)scale(15)"/>' : ''}${dibujo}</svg>${tipo === 'mar' ? '' : EN_LA_LUNA.includes(tipo) ? SUELO_LUNA : HORIZONTE}</div>${puntos.length ? '<i class="esc-marca" aria-hidden="true"></i>' : ''}
         </div>
       </header>
       ${nota ? `<p class="esc-nota" id="esc-nota">${nota}</p>` : ''}`;
@@ -139,11 +143,16 @@
   // Cada cuadro de Hoy lleva una sola cosa de su lugar, arriba a la derecha; el número y el texto quedan solos sobre negro.
   const objeto = (tipo, caja, dibujo) => `<svg class="w-lugar o-${tipo}" viewBox="${caja}" aria-hidden="true">${dibujo}</svg>`;
   const ventanaTareas = (pend, hoyS) => objeto('tareas', '0 0 120 76', lugarTareas(pend, hoyS, { x0: 16, x1: 106, tope: 4, bajo: 58, alto: 36, talla: .8 }).dibujo);
-  const ventanaGlobo = dias => objeto('planeta', '-2.5 -1.625 5 3.25', dias !== null ? '<use href="#a-anillos"/><g class="globo sig"><circle r="1" fill="none"/></g>' : '');
+  // cumpleaños: la luna se va llenando conforme se acerca. A 10 días es un gajito, la víspera casi está llena y el mero día es luna llena
+  const llenaPorDias = d => (d <= 0 ? 1 : 1 / (1 + (d / 3.5) ** 1.6)), ventanaLuna = dias => (dias === null ? '' : objeto('luna', '-1 -1 2 2', lunaReal(Math.min(.4999, faseMeta(Math.max(.035, llenaPorDias(dias)))))));
   const ventanaMar = saldos => objeto('mar', '0 0 400 96', lugarMar(saldos, D.ajustes.oculto, { hondo: 74, alto: 54, talla: .7 }).dibujo);
-  // la meta es una luna que se va llenando: la parte iluminada es justo lo que llevas
+  // qué fase tiene la luna para que se vea iluminada esa parte
   const faseMeta = p => Math.acos(1 - 2 * Math.max(0, Math.min(1, p))) / (2 * Math.PI);
-  const ventanaMeta = p => objeto('meta', '-1 -1 2 2', lunaReal(Math.min(.4999, faseMeta(p))));
+  // la meta es un eclipse: la corona se va cerrando con lo que llevas, y la chispa va en la punta
+  function ventanaMeta(p) {
+    p = Math.max(0, Math.min(1, p)); const a = p * 2 * Math.PI, x = .8 * Math.sin(a), y = -.8 * Math.cos(a), arco = p >= 1 ? 'M0-.8A.8 .8 0 1 1-.001-.8Z' : `M0-.8A.8 .8 0 ${p > .5 ? 1 : 0} 1 ${x.toFixed(3)} ${y.toFixed(3)}`;
+    return objeto('meta', '-1 -1 2 2', `<circle class="ecl" r=".8"/>${p > 0 ? `<path class="cor ancha" d="${arco}"/><path class="cor" d="${arco}"/><g transform="translate(${x.toFixed(3)} ${y.toFixed(3)})"><circle r=".42" fill="url(#g-luz)"/><path fill="#fff" d="${ESTRELLA}" transform="scale(.24)"/></g>` : ''}`);
+  }
   // el estudio es un pulsar: una línea por día de la semana, más alta entre más estudiaste; la roja es hoy
   function ventanaPulso(porDia, max, hoy) {
     return objeto('pulso', '0 0 120 84', porDia.map((m, d) => { const y = 24 + d * 9, alto = 4 + 30 * m / max, P = Array.from({ length: 41 }, (_, i) => { const x = i * 3, c = Math.exp(-(((x - 60) / 17) ** 2)), v = (m ? alto * c * (.62 + .38 * suerte(d, i)) : 2.4 * c * suerte(d, i)) + suerte(d + 9, i) * .9; return `${x} ${dec1(y - v)}`; }).join('L'); return `<path class="dia-p ${d === hoy ? 'hoy' : ''} ${m ? 'con' : ''}" d="M${P}"/>`; }).join(''));
