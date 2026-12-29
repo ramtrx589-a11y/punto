@@ -28,7 +28,7 @@
   }
   let tPlan = 0, planDado = '';
   function darPlan() { clearTimeout(tPlan); if (!NATIVO) return; const p = planAndroid(); NATIVO.privado(!!D.ajustes.pin); if (p === planDado) return; planDado = p; NATIVO.plan(p); }
-  const planPronto = () => { if (!NATIVO) return; clearTimeout(tPlan); tPlan = setTimeout(darPlan, 500); };
+  const planPronto = () => { if (!NATIVO) return; NATIVO.privado(!!D.ajustes.pin); clearTimeout(tPlan); tPlan = setTimeout(darPlan, 500); };
 
   // ---------- la franja de la hora, arriba, sigue el color del cielo ----------
   let colorDado = '';
