@@ -107,7 +107,7 @@
   function moverCielo(m = minutosAhora(), leer = false) {
     const c = $('#cielo'); if (!c) return; const e = estadoCielo(m);
     for (const k in e.vars) if (c.style.getPropertyValue(k) !== e.vars[k]) c.style.setProperty(k, e.vars[k]); alumbrar('app', { ...e.luz, extra: (m - minutosAhora()) * .06 }); if (cieloHora !== null) moverTierra();
-    c.classList.toggle('es-noche', !e.dia); pintarFranja(); c.setAttribute('aria-valuenow', Math.floor(m)); c.setAttribute('aria-valuetext', e.dice);
+    c.classList.toggle('es-noche', !e.dia); c.setAttribute('aria-valuenow', Math.floor(m)); c.setAttribute('aria-valuetext', e.dice);
     if (leer) { $('.cielo-lee b', c).textContent = horaTxt(m); $('.cielo-lee span', c).textContent = e.q.t + (e.q.s ? ` · ${e.q.s}` : ''); }
     else $$('.ar-c', c).forEach(x => { x.classList.toggle('paso', x.dataset.fin <= m); x.classList.toggle('va', x.dataset.ini <= m && m < x.dataset.fin); });
     return e.q;

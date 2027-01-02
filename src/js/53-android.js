@@ -30,12 +30,6 @@
   function darPlan() { clearTimeout(tPlan); if (!NATIVO) return; const p = planAndroid(); NATIVO.privado(!!D.ajustes.pin); if (p === planDado) return; planDado = p; NATIVO.plan(p); }
   const planPronto = () => { if (!NATIVO) return; NATIVO.privado(!!D.ajustes.pin); clearTimeout(tPlan); tPlan = setTimeout(darPlan, 500); };
 
-  // ---------- la franja de la hora, arriba, sigue el color del cielo ----------
-  let colorDado = '';
-  function pintarFranja() {
-    if (!NATIVO) return; const r = document.documentElement, e = typeof enfoqueAbierto !== 'undefined' && enfoqueAbierto && $('#enfoque'), cielo = $('#cielo'), v = (e || (seccion === 'hoy' && !bloqueada && cielo) || r).style.getPropertyValue('--ca');
-    const c = !e && !bloqueada && r.classList.contains('con-titulo') ? 'rgb(0,0,0)' : v || 'rgb(0,0,0)', n = (c.match(/\d+/g) || [0, 0, 0]).map(Number); if (c === colorDado) return; colorDado = c; NATIVO.franja(n[0], n[1], n[2]);
-  }
 
   // ---------- archivos ----------
   const aBase64 = b => new Promise((ok, mal) => { const l = new FileReader(); l.onload = () => ok(l.result.slice(l.result.indexOf(',') + 1)); l.onerror = () => mal(l.error); l.readAsDataURL(b); });
@@ -128,5 +122,5 @@
 
   if (NATIVO) {
     document.addEventListener('visibilitychange', () => { if (document.hidden) darPlan(); });
-    new MutationObserver(pintarFranja).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
+    NATIVO.franja(0, 0, 0); // la franja de la hora, arriba: negra, porque todos los cielos empiezan en negro
   }

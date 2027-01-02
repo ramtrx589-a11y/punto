@@ -125,6 +125,28 @@ async def cielo(b):
     n = await pg.evaluate("['lejos', 'cerca'].map((n, i) => { const e = document.querySelector(i ? '#cielo .cielo-estrellas' : '#cielo'), u = getComputedStyle(e, i ? null : '::before').backgroundImage; return (atob(u.match(/base64,([^\"')]+)/)[1]).match(/<circle/g) || []).length; })"); ok('estrellas: hay dos capas a distinta distancia', n[0] >= 60 and 12 <= n[1] <= 30, str(n))
     await pg.focus('#cielo'); X = "(() => { const f = (e, p) => new DOMMatrix(getComputedStyle(e, p).transform).m41; return [f(document.querySelector('#cielo'), '::before'), f(document.querySelector('.cielo-estrellas'))]; })()"; await a_las(pg, '08:00', 60); a = await pg.evaluate(X); await a_las(pg, '17:00', 60); z = await pg.evaluate(X); ok('estrellas: al pasar el día las cercanas se mueven más que las lejanas, al revés del sol', a[0] > z[0] and a[1] - z[1] > 2 * (a[0] - z[0]) > 0 and not errs, f'{[round(v, 1) for v in a + z]}'); await ctx.close()
 
+# con la letra chica o grande (toda la app se encoge o se agranda) cada dibujo debe quedar como con la normal en una pantalla de ese otro tamaño, y llegar a las dos orillas
+async def letra(b):
+    CAJAS = "([z, S]) => S.flatMap(s => [...document.querySelectorAll(s)].filter(e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').map(e => { const r = e.getBoundingClientRect(); return [s, +(r.left / z).toFixed(1), +(r.top / z).toFixed(1), +(r.width / z).toFixed(1), +(r.height / z).toFixed(1)]; }))"
+    REL = []
+    async def una(nombre, z, W, H):
+        ctx, pg, errs = await nuevo(b, con(ajustes={**DEMO['ajustes'], 'letra': nombre}), viewport={'width': W, 'height': H}, is_mobile=W < 700, reduced_motion='reduce', espera=1500); L = {}; huecos = []; feos = []
+        async def mira(n, *mas):
+            L[n] = await pg.evaluate(CAJAS, [z, ['.suelo', '.cielo-arco', *mas]]); r = await pg.evaluate("[...document.querySelectorAll('.suelo')].filter(e => e.offsetParent !== null).map(e => e.getBoundingClientRect()).map(r => [r.left, r.right])")
+            if W < 700 and (not r and n not in ('dinero', 'resumen') or any(i > 1 or d < W - 1 for i, d in r)): huecos.append((n, r))
+        await mira('hoy')
+        if W < 700: # lo que ve la persona: junto a la orilla el cielo sigue igual que un poco más adentro
+            feos = await pg.evaluate("async png => { " + LIENZO + " const s = document.querySelector('.cielo .suelo').getBoundingClientRect(), m = []; for (let y = Math.round(s.top + s.height * .2); y < s.top + s.height * .9; y++) { const d = x.getImageData(0, y, 60, 1).data; for (const a of [0, 1]) { const q = a ? x.getImageData(b.width - 60, y, 60, 1).data : d; for (let i = 4; i < q.length; i += 4) { const k = i / 4; (m[a * 60 + k] ||= []).push(Math.abs(q[i] - q[i - 4]) + Math.abs(q[i + 1] - q[i - 3]) + Math.abs(q[i + 2] - q[i - 2])); } } } return m.map((v, k) => [k, v && v.filter(n => n > 12).length / v.length]).filter(([, p]) => p > .6); }", await foto(pg, QUIETO + ' .cielo > :not(.suelo), .cielo::before { visibility: hidden !important; }'))
+        for s in LUGARES: await ve(pg, s, 300); await mira(s)
+        await pone_pin(pg); await mira('pin'); await pg.click('#candado [data-x]'); await pg.wait_for_timeout(250)
+        await estudia(pg); await mira('reloj', '.enfoque-reloj', '.enf-astro'); REL.append((nombre, W, await pg.evaluate("(() => { const q = s => document.querySelector(s).getBoundingClientRect(), a = q('#enfoque .astro'), t = document.createRange(), h = [...document.querySelectorAll('.enfoque-anillo circle:not(.pulso)')].map(e => e.getBoundingClientRect()), cx = a.left + a.width / 2, cy = a.top + a.height / 2; t.selectNodeContents(document.querySelector('.enfoque-tiempo')); const n = t.getBoundingClientRect(); return [n.width / a.width, Math.min(...h.map(r => Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy) - r.width / 2)) / (a.width / 2), (q => Math.hypot(q.left + q.width / 2 - cx, q.top + q.height / 2 - cy) / a.width)(q('.enfoque-reloj'))]; })()"))); await pg.keyboard.press('Escape'); await pg.evaluate("document.querySelector('#enfoque [data-e=cerrar], #enfoque .cerrar, #enfoque button')?.click()"); await pg.wait_for_timeout(500)
+        await ve(pg, 'hoy', 400); await pg.click('#ver-anio'); await pg.wait_for_timeout(500); await mira('año', '.an-sol')
+        await ctx.close(); return L, huecos, feos, errs
+    async def par(nombre, z, W, H): (L, hu, fe, er), (N, *_) = await asyncio.gather(una(nombre, z, W, H), una('normal', 1, round(W / z), round(H / z))); return nombre, W, {n: [x for x in zip(L[n], N[n]) if max(abs(i - j) for i, j in zip(x[0][1:], x[1][1:])) > 1.5] if len(L[n]) == len(N[n]) else [(len(L[n]), len(N[n]))] for n in L}, hu, fe, er
+    for nombre, W, dif, hu, fe, er in [await x for x in asyncio.as_completed([par('chica', .9, 412, 915), par('grande', 1.12, 448, 950), par('chica', .9, 360, 640)])]:
+        mal = {n: v[:2] for n, v in dif.items() if v}; ok(f'letra {nombre}, {W} px: el planeta y la luna llegan a las dos orillas en todos los lugares', not hu and not er, f'{hu[:4]} {er[:1]}'); ok(f'letra {nombre}, {W} px: en Hoy no se ve ningún corte a los lados', not fe, str(fe[:4])); ok(f'letra {nombre}, {W} px: los dibujos guardan las mismas proporciones que con la normal', not mal, str(mal)[:420])
+    ok('reloj: con cualquier letra y pantalla el eclipse queda centrado en el anillo, los números caben y los puntos van por fuera', len(REL) == 6 and all(n < .9 and p > 1.02 and d < .01 for *_, (n, p, d) in REL), str([(a, w, round(n, 2), round(p, 3), round(d, 3)) for a, w, (n, p, d) in REL]))
+
 async def tamanos(b):
     async def ancho(w):
         ctx, pg, errs = await nuevo(b, viewport={'width': w, 'height': 900}, is_mobile=w < 700, hora='13:30', reduced_motion='reduce'); malos = []
@@ -205,7 +227,7 @@ async def version_nueva(b):
 
 async def main():
     async with async_playwright() as p:
-        grupos = [planeta, gira, luz, respaldo, sin_internet, version_nueva, panel, cielo, tamanos, lectura, ida_y_vuelta]; solo = os.environ.get('SOLO'); b = await p.chromium.launch(args=['--disable-lcd-text', '--ignore-gpu-blocklist', '--enable-gpu'])
+        grupos = [planeta, gira, luz, respaldo, sin_internet, version_nueva, panel, cielo, letra, tamanos, lectura, ida_y_vuelta]; solo = os.environ.get('SOLO'); b = await p.chromium.launch(args=['--disable-lcd-text', '--ignore-gpu-blocklist', '--enable-gpu'])
         if solo: grupos = [g for g in grupos if g.__name__ in solo.split(',')]
         turno = asyncio.Semaphore(2)
         async def corre(g):

@@ -68,8 +68,14 @@
   const CIELO_ENFOQUE = `<div class="enf-cielo" aria-hidden="true"><i class="cielo-estrellas"></i><i class="enf-astro"><b class="astro"><svg viewBox="-1 -1 2 2"><use class="d-sol" href="#a-eclipse"/><use class="d-luna" href="#a-luna"/></svg></b></i>${HORIZONTE}</div>`;
   function atardecer(el, p, descanso) {
     p = Math.max(0, Math.min(1, p)); const h = { ini: 360, fin: 1170 }, [a, b] = cieloNegro(descanso ? 0 : 930 + 280 * p, h), v = { '--ca': css3(a), '--cb': css3(b), '--halo': resplandor(descanso ? 0 : 930 + 280 * p, h), '--luz': luzSuelo(descanso ? 0 : 930 + 280 * p, h), '--noche': descanso ? 1 : Math.max(0, p * 3 - 2).toFixed(2), '--baja': (descanso ? 1 - p : p).toFixed(3) };
-    for (const k in v) el.style.setProperty(k, v[k]); alumbrar('reloj', descanso ? { sol: 175, alba: 0, brillo: 0 } : { sol: 8 + 112 * p, alba: Math.max(0, 1 - Math.abs(p - .55) / .35), brillo: .15 + .75 * Math.max(0, 1 - Math.abs(p - .55) / .35) }); el.classList.toggle('es-descanso', !!descanso); pintarFranja();
+    for (const k in v) el.style.setProperty(k, v[k]); alumbrar('reloj', descanso ? { sol: 175, alba: 0, brillo: 0 } : { sol: 8 + 112 * p, alba: Math.max(0, 1 - Math.abs(p - .55) / .35), brillo: .15 + .75 * Math.max(0, 1 - Math.abs(p - .55) / .35) }); el.classList.toggle('es-descanso', !!descanso);
   }
+  // el eclipse va justo atrás del anillo, quede donde quede según la pantalla y el tamaño de letra
+  function centrarEclipse() {
+    const el = $('#enfoque'), r = el && el.querySelector('.enfoque-reloj'), a = el && el.querySelector('.enf-astro'); if (!r || !a) return;
+    const f = el.getBoundingClientRect(), q = r.getBoundingClientRect(); if (f.height) a.style.setProperty('--cy', `${((q.top + q.height / 2 - f.top) / f.height * 100).toFixed(2)}%`);
+  }
+  addEventListener('resize', centrarEclipse);
   function pintarEnfoque(todo) {
     const el = $('#enfoque'), t = D.ajustes.temporizador; if (!el || !enfoqueAbierto) return;
     if (!t) { if (todo || !el.querySelector('.enfoque-fin')) el.innerHTML = el.dataset.final || ''; return; }
@@ -84,7 +90,7 @@
     }
     $('.enfoque-tiempo', el).textContent = relojTxt(ms);
     const n = Math.ceil((PUNTOS * ms) / (t.min * 60000));
-    if (n !== puntosPrendidos) { $$('.enfoque-anillo circle', el).forEach((c, i) => { c.classList.toggle('on', i < n); c.classList.toggle('pulso', i === n - 1); }); puntosPrendidos = n; atardecer(el, 1 - ms / (t.min * 60000), t.descanso); }
+    if (n !== puntosPrendidos) { $$('.enfoque-anillo circle', el).forEach((c, i) => { c.classList.toggle('on', i < n); c.classList.toggle('pulso', i === n - 1); }); puntosPrendidos = n; atardecer(el, 1 - ms / (t.min * 60000), t.descanso); centrarEclipse(); }
   }
   function terminarEnfoque(completo) {
     const t = D.ajustes.temporizador; if (!t) return;

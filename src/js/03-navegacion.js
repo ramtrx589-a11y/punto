@@ -135,7 +135,7 @@
     if (obsTitulo) { obsTitulo.disconnect(); obsTitulo = null; }
     document.documentElement.classList.remove('con-titulo');
     if (!t || !ref || !('IntersectionObserver' in window)) return;
-    t.textContent = seccion === 'hoy' ? 'Hoy' : ref.textContent.trim(); pintarFranja();
+    t.textContent = seccion === 'hoy' ? 'Hoy' : ref.textContent.trim();
     obsTitulo = new IntersectionObserver(([e]) => document.documentElement.classList.toggle('con-titulo', !e.isIntersecting && e.boundingClientRect.top < 0));
     obsTitulo.observe(ref);
   }
