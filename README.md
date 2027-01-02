@@ -14,8 +14,8 @@ Se instala desde Chrome con "Instalar app".
   - `08-copias` copias automáticas · `11-paneles` orden de los paneles y próximos 7 días · `25-necesito` calculadora de calificaciones
   - `26-traer-moodle` lee el calendario de Moodle (.ics) · `35-limites` límites por categoría y ritmo del mes · `52-avisos` avisos en el celular
   - `27-fotos` fotos en las tareas y su visor · `28-una-linea` anotar en una línea · `72-semana` la imagen de tu semana en puntos
-  - `06-cielo` el cielo de Hoy · `12-tierra` el planeta que gira · `09-paisajes` el paisaje de cada sección y los cuadros de Hoy · `73-anio` Tu año en Punto · `07-graficas` línea de puntos, tablas de datos y globos al tocar
-  - `50-ajustes` ajustes y respaldo · `60-candado` PIN y huella · `70-resumen` estadísticas · `71-buscar` búsqueda en todo · `90-arranque` arranque y versión nueva
+  - `06-cielo` el cielo de Hoy · `12-tierra` el planeta que gira · `13-ladeo` el cielo que se mueve al inclinar el celular · `09-paisajes` el paisaje de cada sección y los cuadros de Hoy · `73-anio` Tu año en Punto · `07-graficas` línea de puntos, tablas de datos y globos al tocar
+  - `50-ajustes` ajustes y respaldo · `60-candado` PIN y huella · `53-android` la conexión con la app de Android · `54-respaldo-solo` el respaldo de cada semana (solo en la app de Android) · `70-resumen` estadísticas · `71-buscar` búsqueda en todo · `90-arranque` arranque y versión nueva
 - `src/comun/agenda.js`: qué hay en cada día. Lo usan la app y `sw.js`, para que los avisos digan lo mismo que ves en Hoy.
 - `src/app.css`: el estilo. `src/index.html`: la página base. `src/sw.js`: el modo sin internet y los avisos.
 - `fuentes/doto-punto.woff2`: la fuente de puntos (Doto, licencia OFL en `fuentes/OFL-doto.txt`), recortada a los caracteres que usa la app.
@@ -92,7 +92,8 @@ Cada sección es un lugar distinto bajo el cielo de esa hora, con el sol o la lu
 | Ajustes | las lunas | la fase de esta noche y de las seis que siguen, y cuándo es la llena |
 
 Deslizando el dedo sobre el dibujo se lee cada cosa abajo; con teclado, las flechas, Inicio, Fin y Escape. No cambia ningún dato.
-La hora solo cambia cuánta luz hay en el horizonte (`cieloNegro`). La luz sale de donde está el sol y se pone roja cuando sale o se mete (`resplandor`). `TONOS` y `colorCielo` siguen igual porque el widget de Android usa los mismos.
+La hora solo cambia cuánta luz hay en el horizonte (`cieloNegro`). La luz sale de donde está el sol y se pone roja cuando sale o se mete (`resplandor`).
+Al inclinar el celular, el cielo tiene fondo: las estrellas lejanas se recorren más, las cercanas menos, el sol o la luna apenas, y la Tierra no se recorre, gira un poco (así siempre llega a las dos orillas). El centro es como lo traes agarrado y se acomoda solo; el temblor de la mano se ignora. El sensor solo se escucha con el cielo a la vista, no se usa si pediste menos movimiento y se apaga en Ajustes, en «Cielo con profundidad» (`13-ladeo`).
 Los cuadros de Tareas, Cumpleaños, Dinero y Meta en Hoy llevan lo principal de esos lugares. El PIN y el reloj de estudio usan el mismo cielo: al estudiar, el sol empieza atrás del reloj y baja según el tiempo que llevas.
 
 ## Tu año en Punto
@@ -164,6 +165,7 @@ python pruebas/prueba_v8.py http://localhost:8077/ [URL de la v7]   # el cielo, 
 python pruebas/prueba_v9.py http://localhost:8077/ [URL de la v8]   # el paisaje de cada sección contra tus datos, colores a cada hora, compatibilidad con la v8
 python pruebas/prueba_v11.py http://localhost:8077/ [URL de la v9]  # un solo color en toda la app, los paneles, el arte, la luz sobre la superficie, la galaxia del mes, contraste en pixeles, compatibilidad con la v9
 python pruebas/prueba_v12.py http://localhost:8077/ [URL de la v11] # el planeta: gira, luz a cada hora, foto fija de respaldo, sin internet, batería, que las versiones nuevas lleguen solas, contraste en pixeles, compatibilidad con la v11
+python pruebas/prueba_v13.py http://localhost:8077/ [URL de la v12] # el cielo al inclinar el celular: fondo, centro, temblor, batería, de lado, compatibilidad con la v12
 python pruebas/prueba_actualizacion.py   # que una versión nueva sí llegue a la app instalada (con y sin PIN); no necesita servidor
 ```
 
