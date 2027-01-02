@@ -26,6 +26,7 @@
         <div class="ajuste"><div>Paneles de Hoy<small>Cambia el orden o esconde los que no uses</small></div><button class="btn-chico" id="aj-paneles">Acomodar</button></div>
         <div class="ajuste"><div>Ocultar cantidades<small>Tus saldos salen como $••• (también con el ojo en Hoy y Dinero)</small></div><button class="interruptor" id="oculto" role="switch" aria-checked="${a.oculto}" aria-label="Ocultar cantidades"></button></div>
         <div class="ajuste"><div>Vibración<small>Un toque suave al anotar, entregar y cambiar de sección</small></div><button class="interruptor" id="vibrar" role="switch" aria-checked="${a.vibrar !== false}" aria-label="Vibración"></button></div>
+        ${filaLadeo()}
       </section>
       <section class="tarjeta"><h2>Cuentas de dinero</h2>
         ${D.cuentas.map(c => `<div class="ajuste"><div>${esc(c.nombre)}<small>Saldo con el que empezaste: ${pesos(c.inicial || 0)}</small></div><button class="btn-chico" data-cta="${c.id}">Editar</button></div>`).join('')}
@@ -34,6 +35,7 @@
       ${NATIVO ? tarjetaAlarmas() : tarjetaAvisos()}
       ${tarjetaCopias()}
       <section class="tarjeta" id="respaldo"><h2>Respaldo en archivo</h2>
+        ${filaSolo()}
         <div class="ajuste"><div>Guardar respaldo<small>${a.ultimoRespaldo ? `Último: ${cuando(a.ultimoRespaldo)}` : 'Nunca'} · un archivo con todos tus datos${idsFotos(D).length ? ` y, si quieres, tus ${idsFotos(D).length === 1 ? 'fotos' : `${idsFotos(D).length} fotos`}` : ''}</small></div><button class="btn-chico" id="resp">Guardar</button></div>
         <div class="ajuste"><div>Exportar movimientos<small>Un archivo para Excel o Google Sheets</small></div><button class="btn-chico" id="csv">Exportar</button></div>
         <div class="ajuste"><div>Cargar un respaldo<small>Reemplaza lo que hay en la app</small></div><label class="btn-chico" style="cursor:pointer">Elegir archivo<input type="file" id="cargar" accept="application/json,.json" hidden></label></div>
@@ -57,6 +59,7 @@
     if ($('#min')) $('#min').onclick = () => { const op = [0, 1, 5, 15], i = (op.indexOf(a.bloqueoMin) + 1) % op.length; a.bloqueoMin = op[i]; guardar(); refrescar(); aviso(op[i] ? `Se bloquea tras ${op[i]} min fuera de la app.` : 'Se bloquea apenas salgas.'); };
     $('#letra').onclick = e => { const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === a.letra) return; a.letra = b.dataset.v; guardar(); vibra(6); aplicarLetra(); refrescar(); };
     $('#oculto').onclick = e => { a.oculto = !a.oculto; guardar(); vibra(8); ultimos.clear(); e.currentTarget.setAttribute('aria-checked', String(a.oculto)); };
+    conectarSolo(); conectarLadeo();
     $('#vibrar').onclick = e => { a.vibrar = a.vibrar === false; guardar(); e.currentTarget.setAttribute('aria-checked', String(a.vibrar)); vibra(14); };
     $('#moodle-ed').onclick = () => hojaMoodle(true);
     $('#mat-ed').onclick = () => hojaLista('Materias', a.materias, l => { a.materias = l; });

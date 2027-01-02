@@ -604,7 +604,11 @@ html:not(.en-paz) .cielo-estrellas::before, html:not(.en-paz) .cielo-estrellas::
 .cielo.es-noche, .noche :is(.escena, .can-cielo) { --lx: calc(var(--a) * .475 * sin(var(--luna))); }
 .enf-cielo { --lx: 0px; } .an-fondo { --lx: calc(var(--x) * 36 * var(--vw)); }
 :is(.cielo, .escena, .can-cielo, .enf-cielo) { --brilla: radial-gradient(70% 62% at calc(50% + var(--lx)) 84%, rgb(var(--halo)), transparent); }
-:is(.cielo, .escena, .can-cielo, .enf-cielo)::before { content: ""; position: absolute; inset: 0 -4%; z-index: -1; pointer-events: none; background: url("fuentes/estrellas-lejos.svg") 50% 0 / cover; transform: translateX(calc(var(--lx) * -.04)); }
+:is(.cielo, .escena, .can-cielo, .enf-cielo)::before { content: ""; position: absolute; inset: 0 -4%; z-index: -1; pointer-events: none; background: url("fuentes/estrellas-lejos.svg") 50% 0 / cover; transform: translateX(calc(var(--lx) * -.04)); --ix: inherit; --iy: inherit; translate: var(--ix) var(--iy); }
+/* lo que se recorren las estrellas de hasta atrás al inclinar el celular (13-ladeo.js). Sin herencia: cambiarlas no vuelve a calcular todo lo de adentro */
+@property --ix { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --iy { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.ladea :is(.cielo, .escena, .can-cielo, .enf-cielo)::before, .ladea :is(.cielo-estrellas, .cielo-arco, .esc-astro) { will-change: translate; }
 /* al recorrer el día, la hora ocupa el lugar de la constelación */
 .cielo-lee { position: absolute; left: 0; right: 0; top: 45%; margin: 0; text-align: center; color: #fff; text-shadow: 0 0 10px #000, 0 0 3px #000; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .3s var(--sube); pointer-events: none; }
 .cielo-lee b { display: block; font-size: 44px; line-height: .9; letter-spacing: 0; }

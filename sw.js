@@ -1,6 +1,6 @@
 // Guarda la app en el celular para que abra sin internet. VERSION la pone build.mjs con la huella de los archivos,
 // así cada cambio publicado se detecta solo.
-const VERSION = 'punto-0215db80f6', MAPAS = 'punto-tierra-1'; // los mapas del planeta los guarda la app (12-tierra.js) y no cambian con cada versión
+const VERSION = 'punto-701aa328c3', MAPAS = 'punto-tierra-1'; // los mapas del planeta los guarda la app (12-tierra.js) y no cambian con cada versión
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest',
   './icons/icono-192.png', './icons/icono-512.png', './icons/icono-maskable-192.png', './icons/icono-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon.png', './icons/atajo-mas.png', './icons/atajo-menos.png', './icons/atajo-check.png', './icons/atajo-reloj.png', './icons/insignia.png'];

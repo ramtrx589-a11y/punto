@@ -6,7 +6,7 @@
     const inicioMes = iso(new Date(h.getFullYear(), h.getMonth(), 1));
     const gastosMes = D.movs.filter(m => m.tipo === 'salida' && m.fecha >= inicioMes && m.fecha <= hoyS).reduce((s, m) => s + m.monto, 0);
     const meta = D.metas[0], total = totalCuentas(), hayDatos = D.tareas.length + D.movs.length + D.personas.length > 0;
-    const sinRespaldo = (hayDatos || D.deudas.length + D.pendientes.length > 0) && (!D.ajustes.ultimoRespaldo || difDias(D.ajustes.ultimoRespaldo, hoyS) >= 7);
+    const hayQueCuidar = hayDatos || D.deudas.length + D.pendientes.length > 0;
     const atrasadas = pend.filter(t => t.fecha < hoyS).length, paraHoy = pend.filter(t => t.fecha === hoyS).length;
     const examen = pend.find(t => t.tipo === 'examen' && t.fecha >= hoyS && difDias(hoyS, t.fecha) <= 1);
     const urgentes = deudasActivas().filter(x => x.limite && difDias(hoyS, x.limite) <= 3).sort((a, b) => cmp(a.limite, b.limite));
@@ -93,7 +93,7 @@
       <div class="widgets">${armarCuadros(cuadros)}</div>`;
     const abajo = () => `
       ${armarListas(listas())}
-      ${sinRespaldo ? `<section class="tarjeta recordatorio"><p><b>Haz un respaldo.</b> Tus datos solo viven en este celular. ${D.ajustes.ultimoRespaldo ? `El último fue ${cuando(D.ajustes.ultimoRespaldo)}.` : 'Todavía no haces ninguno.'}</p><button class="btn sec" id="respaldar">Guardar respaldo</button></section>` : ''}
+      ${hayQueCuidar ? tarjetaRespaldo() : ''}
       <div class="pie-hoy"><button class="btn-chico" id="acomodar">Acomodar paneles</button></div>`;
     // Al abrir la app se dibuja primero lo que cabe en la pantalla (el cielo y los cuadros) y, ya que se ve, las tarjetas de abajo.
     const este = ++dibujoHoy;

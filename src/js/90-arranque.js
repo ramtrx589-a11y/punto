@@ -100,7 +100,7 @@
     if (!bd && !desdeLocal) aviso('No se pudo abrir el almacenamiento del celular.');
     // un respaldo con fotos cargado en una versión anterior las dejó entre los datos: se pasan a su lugar
     if (D.fotos) traerFotos(D.fotos).then(n => { if (n >= 0) { delete D.fotos; guardar(); if (n) refrescar(); } });
-    arrancar(); darPlan(); setTimeout(limpiarFotos, 9000); setTimeout(copiaDiaria, 1500); // ya con los datos definitivos; en reposo para no estorbar el arranque
+    datosListos = true; arrancar(); darPlan(); revisarRecados(); setTimeout(limpiarFotos, 9000); setTimeout(copiaDiaria, 1500); setTimeout(respaldoSolo, 6000); // ya con los datos definitivos; en reposo para no estorbar el arranque
   });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     // se escucha desde el principio: si se registraba después, la versión nueva entraba antes y la página seguía siendo la vieja hasta abrirla otra vez.
@@ -115,5 +115,5 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden && (hayNueva || porRecargar) && !editando()) aplicarNueva(); });
   }
   // el planeta empieza a girar cuando la app ya está puesta: abrir no lo espera
-  { const r = () => (window.requestIdleCallback || setTimeout)(() => { setTimeout(prenderTierra, 120); setTimeout(() => document.documentElement.classList.add('en-paz'), 1100); }, { timeout: 2500 }); if (document.readyState === 'complete') r(); else addEventListener('load', r, { once: true }); }
+  { const r = () => (window.requestIdleCallback || setTimeout)(() => { setTimeout(prenderTierra, 120); setTimeout(oirLadeo, 700); setTimeout(() => document.documentElement.classList.add('en-paz'), 1100); }, { timeout: 2500 }); if (document.readyState === 'complete') r(); else addEventListener('load', r, { once: true }); }
   window.PUNTO = { get datos() { return D; }, entender, limpiarFotos }; // para revisar desde la consola
