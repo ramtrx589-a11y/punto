@@ -44,7 +44,8 @@
   let datosListos = false;
   const deQuien = id => (id[1] !== ':' ? null : (id[0] === 't' ? D.tareas : id[0] === 'p' ? D.pendientes : []).find(x => x.id === id.slice(2)) || null);
   function revisarRecados() {
-    if (!NATIVO || !NATIVO.recados || !datosListos) return; const r = NATIVO.recados(); if (!r) return; const hechas = []; let cambio = false;
+    if (!NATIVO || !NATIVO.recados || !datosListos || document.hidden) return; // si no lo estás viendo, se aplica cuando regreses: así alcanzas a leerlo y a deshacerlo
+    const r = NATIVO.recados(); if (!r) return; const hechas = []; let cambio = false;
     for (const renglon of r.split('\n')) {
       const [que, id = '', v = ''] = renglon.split('\t'), x = deQuien(id); if (!x || x.hecha) continue;
       if (que === 'hecha') { x.hecha = true; x.hechaEn = fechaOk(v) || hoyIso(); hechas.push(x); cambio = true; }
